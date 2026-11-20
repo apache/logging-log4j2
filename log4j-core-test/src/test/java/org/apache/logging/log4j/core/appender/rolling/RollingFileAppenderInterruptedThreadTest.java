@@ -1,0 +1,93 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apache.logging.log4j.core.appender.rolling;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.instanceOf;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.ConsoleAppender;
+import org.apache.logging.log4j.core.appender.RollingFileAppender;
+import org.apache.logging.log4j.core.config.Configurator;
+import org.apache.logging.log4j.core.config.builder.api.ConfigurationBuilder;
+import org.apache.logging.log4j.core.config.builder.api.ConfigurationBuilderFactory;
+import org.apache.logging.log4j.core.test.junit.CleanFolders;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+
+/**
+ * Tests <a href="https://issues.apache.org/jira/browse/LOG4J2-1798"/>.
+ */
+public class RollingFileAppenderInterruptedThreadTest {
+
+    private static final String ROLLING_APPENDER_FILES_DIR =
+            "target/" + RollingFileAppenderInterruptedThreadTest.class.getSimpleName();
+
+    @Rule
+    public CleanFolders cleanFolders = new CleanFolders(true, false, 3, ROLLING_APPENDER_FILES_DIR);
+
+    LoggerContext loggerContext;
+
+    @Before
+    public void setUp() {
+        final ConfigurationBuilder<?> builder = ConfigurationBuilderFactory.newConfigurationBuilder();
+        builder.setConfigurationName("LOG4J2-1798 test");
+
+        builder.add(
+                builder.newAppender("consoleLog", "Console").setAttribute("target", ConsoleAppender.Target.SYSTEM_ERR));
+
+        builder.add(builder.newAppender("fileAppender", "RollingFile")
+                .setAttribute("filePattern", ROLLING_APPENDER_FILES_DIR + "/file-%i.log")
+                .add(builder.newLayout("PatternLayout").setAttribute("pattern", "%msg%n"))
+                .addComponent(builder.newComponent("SizeBasedTriggeringPolicy")
+                        .setAttribute("size", "20B"))); // relatively small amount to trigger rotation quickly
+
+        builder.add(builder.newRootLogger(Level.INFO)
+                .add(builder.newAppenderRef("consoleLog"))
+                .add(builder.newAppenderRef("fileAppender")));
+
+        loggerContext = Configurator.initialize(builder.build());
+    }
+
+    @After
+    public void tearDown() {
+        Configurator.shutdown(loggerContext);
+        loggerContext = null;
+    }
+
+    @Test
+    public void testRolloverInInterruptedThread() {
+        final Logger logger = loggerContext.getLogger(getClass().getName());
+
+        assertThat(logger.getAppenders().values(), hasItem(instanceOf(RollingFileAppender.class)));
+
+        logger.info("Sending logging event 1"); // send first event to initialize rollover system
+
+        Thread.currentThread().interrupt(); // mark thread as interrupted
+        logger.info("Sending logging event 2"); // send second event to trigger rotation, expecting 2 files in result
+
+        assertTrue(new File(ROLLING_APPENDER_FILES_DIR, "file-1.log").exists());
+        assertTrue(new File(ROLLING_APPENDER_FILES_DIR, "file-2.log").exists());
+    }
+}
