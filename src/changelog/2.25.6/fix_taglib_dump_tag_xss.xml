@@ -4,9 +4,10 @@
        xsi:schemaLocation="
            https://logging.apache.org/xml/ns
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
-       type="changed">
-  <issue id="4466" link="https://github.com/apache/logging-log4j2/pull/4466"/>
+       type="fixed">
+  <issue id="4316" link="https://github.com/apache/logging-log4j2/pull/4316"/>
+  <issue id="4387" link="https://github.com/apache/logging-log4j2/pull/4387"/>
   <description format="asciidoc">
-    Replace `ObjectArrayMessage` and `ParameterizedMessage` arguments that cannot be serialized with their string form.
+    Fix HTML-escaped `log:dump` JSP tag attributes to prevent XSS
   </description>
 </entry>
