@@ -123,3 +123,97 @@ github:
         - type: deletion
         - type: non_fast_forward
         - type: update
+
+# Project meta-data for ATR
+project:
+  metadata:
+    key: logging-log4j
+    committee: logging
+    name: Apache Log4j
+    description: |
+      Apache Log4j is a versatile, industrial-grade Java logging framework composed of an API, its implementation, and components to assist the deployment for various use cases.
+      For further information (support, download, etc.) see the project website.
+    short_description: Log4j is a versatile, feature-rich, efficient logging API and backend for Java.
+    homepage: https://logging.apache.org/log4j/2.x/index.html
+    lifecycle_page: https://logging.apache.org/log4j/2.x/versioning.html
+    download_page: https://logging.apache.org/log4j/2.x/download.html
+    bug_database: https://github.com/apache/logging-log4j2/issues
+    mailing_lists: https://logging.apache.org/support.html
+    security_contact: security@logging.apache.org
+    threat_model_link: https://logging.apache.org/security.html
+    threat_model_src_link: https://raw.githubusercontent.com/apache/logging-site/refs/heads/main/src/site/antora/modules/ROOT/pages/_threat-model-common.adoc
+    repositories:
+      - https://github.com/apache/logging-log4j2.git
+    categories:
+      - library
+    programming_languages:
+      - Java
+    version_method: semver
+    version_pattern: \d+\.\d+.*
+    cycle_match: (1|[23]\.\d+).*
+  policy:
+    download_path_suffix: log4j/{{VERSION}}
+    auto_archive_prior_release: true
+    license_check_mode: Lightweight
+    announce_recipients:
+      to: log4j-user@logging.apache.org
+      cc:
+        - dev@logging.apache.org
+        - announce@apache.org
+  distributions:
+    - platform: maven
+      owner_namespace: org.apache.logging.log4j
+      packages:
+        # Artifacts published by both `2.x` and `3.x`
+        - log4j-bom
+        - log4j-core
+        - log4j-core-test
+        - log4j-docker
+        - log4j-jdbc-dbcp2
+        - log4j-jul
+        - log4j-layout-template-json
+        - log4j-mongodb
+        - log4j-spring-cloud-config-client
+        # Artifacts only published by `2.x`
+        - log4j
+        - log4j-1.2-api
+        - log4j-api
+        - log4j-api-test
+        - log4j-appserver
+        - log4j-cassandra
+        - log4j-couchdb
+        - log4j-iostreams
+        - log4j-jakarta-jms
+        - log4j-jakarta-smtp
+        - log4j-jakarta-web
+        - log4j-jcl
+        - log4j-jpa
+        - log4j-jpl
+        - log4j-mongodb4
+        - log4j-slf4j-impl
+        - log4j-slf4j2-impl
+        - log4j-spring-boot
+        - log4j-taglib
+        - log4j-to-jul
+        - log4j-to-slf4j
+        - log4j-web
+        # Artifacts only published by `3.x`
+        - log4j-async-logger
+        - log4j-compress
+        - log4j-config-jackson
+        - log4j-config-properties
+        - log4j-config-yaml
+        - log4j-conversant
+        - log4j-csv
+        - log4j-jctools
+        - log4j-jdbc
+        - log4j-jdbc-jndi
+        - log4j-jndi
+        - log4j-jndi-test
+        - log4j-kit
+        - log4j-plugin-processor
+        - log4j-plugins
+        - log4j-plugins-test
+        - log4j-script
+  features:
+    atr_sync: true
