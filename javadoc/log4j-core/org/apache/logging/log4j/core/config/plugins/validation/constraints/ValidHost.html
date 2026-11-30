@@ -73,8 +73,8 @@ loadScripts(document, 'script');</script>
 <a href="https://docs.oracle.com/javase/8/docs/api/java/lang/annotation/Target.html" title="class or interface in java.lang.annotation" class="external-link">@Target</a>({<a href="https://docs.oracle.com/javase/8/docs/api/java/lang/annotation/ElementType.html#FIELD" title="class or interface in java.lang.annotation" class="external-link">FIELD</a>,<a href="https://docs.oracle.com/javase/8/docs/api/java/lang/annotation/ElementType.html#PARAMETER" title="class or interface in java.lang.annotation" class="external-link">PARAMETER</a>})
 <a href="../Constraint.html" title="annotation in org.apache.logging.log4j.core.config.plugins.validation">@Constraint</a>(<a href="../validators/ValidHostValidator.html" title="class in org.apache.logging.log4j.core.config.plugins.validation.validators">ValidHostValidator.class</a>)
 </span><span class="modifiers">public @interface </span><span class="element-name type-name-label">ValidHost</span></div>
-<div class="block">Indicates that a plugin attribute must be a valid host. This relies on the same validation rules as
- <a href="https://docs.oracle.com/javase/8/docs/api/java/net/InetAddress.html#getByName-java.lang.String-" title="class or interface in java.net" class="external-link"><code>InetAddress.getByName(String)</code></a>.</div>
+<div class="block">Indicates that a plugin attribute must be a valid host. The value must be a syntactically valid host name or an IP
+ address. A host name that does not resolve at validation time is accepted, since it may only appear in DNS later.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>2.8</dd>

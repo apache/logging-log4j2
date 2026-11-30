@@ -659,8 +659,8 @@ This covers a check for null as well as several other scenarios: empty <code>Cha
 </dd>
 <dt class="hdlist1"><a href="../javadoc/log4j-core/org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidHost.html"><code>@ValidHost</code></a></dt>
 <dd>
-<p>This annotation validates that a value corresponds to a valid host name.
-This uses the same validation as <a href="https://docs.oracle.com/javase/8/docs/api/java/net/InetAddress.html#getByName-java.lang.String-"><code>InetAddress.getByName(String)</code></a>.</p>
+<p>This annotation validates that a value corresponds to a valid host name or IP address.
+A host name that is syntactically valid but does not resolve at validation time is accepted, since it may only appear in DNS later.</p>
 </dd>
 <dt class="hdlist1"><a href="../javadoc/log4j-core/org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidPort.html"><code>@ValidPort</code></a></dt>
 <dd>
