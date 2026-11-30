@@ -42,10 +42,15 @@ class DatagramOutputStreamTest {
         try (DatagramOutputStream out = new DatagramOutputStream("loghost.invalid", 1, null, null)) {
             out.write("dropped".getBytes(StandardCharsets.UTF_8));
             assertDoesNotThrow(out::flush);
+            out.write("retried".getBytes(StandardCharsets.UTF_8));
             assertDoesNotThrow(out::flush);
         }
         assertThat(statusListener.getStatusData())
                 .filteredOn(data -> data.getLevel() == Level.WARN
+                        && data.getMessage().getFormattedMessage().contains("Could not resolve host"))
+                .hasSize(1);
+        assertThat(statusListener.getStatusData())
+                .filteredOn(data -> data.getLevel() == Level.DEBUG
                         && data.getMessage().getFormattedMessage().contains("Could not resolve host"))
                 .hasSize(1);
     }

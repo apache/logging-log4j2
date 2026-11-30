@@ -74,11 +74,6 @@ public class ValidHostValidator implements ConstraintValidator<ValidHost> {
         if (name.isEmpty() || name.length() > 253 || IPV4_LITERAL.matcher(name).matches()) {
             return false;
         }
-        for (final String label : name.split("\\.", -1)) {
-            if (label.isEmpty() || label.length() > 63 || label.startsWith("-") || label.endsWith("-")) {
-                return false;
-            }
-        }
         try {
             IDN.toASCII(name, IDN.USE_STD3_ASCII_RULES);
             return true;

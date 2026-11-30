@@ -19,6 +19,7 @@ package org.apache.logging.log4j.core.net;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.logging.log4j.core.Layout;
@@ -117,8 +118,13 @@ public class DatagramSocketManager extends AbstractSocketManager {
         public DatagramSocketManager createManager(final String name, final FactoryData data) {
             final OutputStream os =
                     new DatagramOutputStream(data.host, data.port, data.layout.getHeader(), data.layout.getFooter());
-            // Resolved on the first datagram, since the host may only appear in DNS later.
-            return new DatagramSocketManager(name, os, null, data.host, data.port, data.layout, data.bufferSize);
+            InetAddress inetAddress = null;
+            try {
+                inetAddress = InetAddress.getByName(data.host);
+            } catch (final UnknownHostException ex) {
+                LOGGER.debug("Could not find address of {} yet", data.host);
+            }
+            return new DatagramSocketManager(name, os, inetAddress, data.host, data.port, data.layout, data.bufferSize);
         }
     }
 }

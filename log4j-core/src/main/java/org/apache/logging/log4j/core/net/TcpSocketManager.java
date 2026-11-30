@@ -548,8 +548,13 @@ public class TcpSocketManager extends AbstractSocketManager {
                 Closer.closeSilently(socket);
                 return null;
             }
-            // Retry resolution on the reconnector thread: the host may only appear in DNS later.
-            return createManager(name, os, null, null, data);
+            InetAddress inetAddress = null;
+            try {
+                inetAddress = InetAddress.getByName(data.host);
+            } catch (final UnknownHostException ex) {
+                LOGGER.debug("Could not find address of {} yet", data.host);
+            }
+            return createManager(name, os, null, inetAddress, data);
         }
 
         @SuppressWarnings("unchecked")

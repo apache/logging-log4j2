@@ -82,6 +82,21 @@ class ValidHostValidatorTest {
         assertNull(buildPlugin());
     }
 
+    @Test
+    void testTooLongHostName() {
+        final String label = "a".repeat(63);
+        node.getAttributes().put("host", label + "." + label + "." + label + "." + label);
+        node.getAttributes().put("port", "1");
+        assertNull(buildPlugin());
+    }
+
+    @Test
+    void testUnresolvableHostNameWithTrailingDot() {
+        node.getAttributes().put("host", "loghost.invalid.");
+        node.getAttributes().put("port", "1");
+        assertNotNull(buildPlugin());
+    }
+
     private HostAndPort buildPlugin() {
         return (HostAndPort) new PluginBuilder(plugin)
                 .withConfiguration(new NullConfiguration())
