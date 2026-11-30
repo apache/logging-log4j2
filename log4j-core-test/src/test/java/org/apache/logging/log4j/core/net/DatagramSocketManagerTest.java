@@ -25,15 +25,15 @@ class DatagramSocketManagerTest {
 
     @Test
     void getContentFormatShouldReportHostNameWhenHostDoesNotResolve() {
-        final DatagramSocketManager manager = DatagramSocketManager.getSocketManager(
-                "loghost.invalid", 1, PatternLayout.createDefaultLayout(), 8192);
+        final DatagramSocketManager manager =
+                DatagramSocketManager.getSocketManager("loghost.invalid", 1, PatternLayout.createDefaultLayout(), 8192);
         assertThat(manager.getContentFormat()).containsEntry("address", "loghost.invalid");
     }
 
     @Test
     void getContentFormatShouldReportResolvedAddressForLocalhost() {
-        final DatagramSocketManager manager = DatagramSocketManager.getSocketManager(
-                "localhost", 1, PatternLayout.createDefaultLayout(), 8192);
+        final DatagramSocketManager manager =
+                DatagramSocketManager.getSocketManager("localhost", 1, PatternLayout.createDefaultLayout(), 8192);
         assertThat(manager.getContentFormat()).containsEntry("address", "127.0.0.1");
     }
 }
