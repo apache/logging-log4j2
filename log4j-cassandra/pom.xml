@@ -42,6 +42,8 @@
     </bnd-extra-module-options>
     <Fragment-Host>org.apache.logging.log4j.core</Fragment-Host>
 
+    <!-- `com.datastax.cassandra:cassandra-driver-parent` pins `org.ow2.asm:asm` to 5.0.3, and Maven 4 applies it.
+         Keep this equal to the ASM version of `com.github.jnr:jnr-ffi`. -->
     <asm.version>9.10.1</asm.version>
     <!-- cassandra-all breaks with a newer version -->
     <!-- at least this version has one CVE less than the one suggested by Cassandra -->
