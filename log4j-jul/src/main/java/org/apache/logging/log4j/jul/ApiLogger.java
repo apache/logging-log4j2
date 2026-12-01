@@ -46,7 +46,6 @@ import org.apache.logging.log4j.util.StackLocatorUtil;
  */
 public class ApiLogger extends Logger {
 
-    private static final ThreadLocal<Boolean> IS_LOGGABLE_IN_PROGRESS = new ThreadLocal<>();
     private static final org.apache.logging.log4j.Logger LOGGER = StatusLogger.getLogger();
     private static final AtomicBoolean MUTATOR_WARNING_REPORTED = new AtomicBoolean();
     private static final String MUTATOR_DISABLED =
@@ -87,15 +86,7 @@ public class ApiLogger extends Logger {
 
     @Override
     public boolean isLoggable(final Level level) {
-        if (Boolean.TRUE.equals(IS_LOGGABLE_IN_PROGRESS.get())) {
-            return false;
-        }
-        IS_LOGGABLE_IN_PROGRESS.set(Boolean.TRUE);
-        try {
-            return logger.isEnabled(LevelTranslator.toLevel(level));
-        } finally {
-            IS_LOGGABLE_IN_PROGRESS.set(Boolean.FALSE);
-        }
+        return logger.isEnabled(LevelTranslator.toLevel(level));
     }
 
     @Override
