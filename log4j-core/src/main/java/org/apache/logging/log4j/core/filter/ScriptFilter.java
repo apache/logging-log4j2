@@ -46,6 +46,8 @@ public final class ScriptFilter extends AbstractFilter {
 
     private final AbstractScript script;
     private final Configuration configuration;
+    // Set while this thread runs the script, so logging from the script or its engine does not re-enter it.
+    private final ThreadLocal<Boolean> evaluating = new ThreadLocal<>();
 
     private ScriptFilter(
             final AbstractScript script,
@@ -67,10 +69,7 @@ public final class ScriptFilter extends AbstractFilter {
         bindings.put("message", new SimpleMessage(msg));
         bindings.put("parameters", params);
         bindings.put("throwable", null);
-        bindings.putAll(configuration.getProperties());
-        bindings.put("substitutor", configuration.getStrSubstitutor());
-        final Object object = configuration.getScriptManager().execute(script.getId(), bindings);
-        return object == null || !Boolean.TRUE.equals(object) ? onMismatch : onMatch;
+        return evaluate(bindings);
     }
 
     @Override
@@ -83,10 +82,7 @@ public final class ScriptFilter extends AbstractFilter {
         bindings.put("message", msg instanceof String ? new SimpleMessage((String) msg) : new ObjectMessage(msg));
         bindings.put("parameters", null);
         bindings.put("throwable", t);
-        bindings.putAll(configuration.getProperties());
-        bindings.put("substitutor", configuration.getStrSubstitutor());
-        final Object object = configuration.getScriptManager().execute(script.getId(), bindings);
-        return object == null || !Boolean.TRUE.equals(object) ? onMismatch : onMatch;
+        return evaluate(bindings);
     }
 
     @Override
@@ -99,20 +95,29 @@ public final class ScriptFilter extends AbstractFilter {
         bindings.put("message", msg);
         bindings.put("parameters", null);
         bindings.put("throwable", t);
-        bindings.putAll(configuration.getProperties());
-        bindings.put("substitutor", configuration.getStrSubstitutor());
-        final Object object = configuration.getScriptManager().execute(script.getId(), bindings);
-        return object == null || !Boolean.TRUE.equals(object) ? onMismatch : onMatch;
+        return evaluate(bindings);
     }
 
     @Override
     public Result filter(final LogEvent event) {
         final SimpleBindings bindings = new SimpleBindings();
         bindings.put("logEvent", event);
-        bindings.putAll(configuration.getProperties());
-        bindings.put("substitutor", configuration.getStrSubstitutor());
-        final Object object = configuration.getScriptManager().execute(script.getId(), bindings);
-        return object == null || !Boolean.TRUE.equals(object) ? onMismatch : onMatch;
+        return evaluate(bindings);
+    }
+
+    private Result evaluate(final SimpleBindings bindings) {
+        if (evaluating.get() != null) {
+            return onMismatch;
+        }
+        evaluating.set(Boolean.TRUE);
+        try {
+            bindings.putAll(configuration.getProperties());
+            bindings.put("substitutor", configuration.getStrSubstitutor());
+            final Object object = configuration.getScriptManager().execute(script.getId(), bindings);
+            return Boolean.TRUE.equals(object) ? onMatch : onMismatch;
+        } finally {
+            evaluating.remove();
+        }
     }
 
     @Override
