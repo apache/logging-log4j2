@@ -22,7 +22,6 @@ import org.apache.logging.log4j.core.config.Node;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginBuilderAttribute;
 import org.apache.logging.log4j.core.config.plugins.PluginBuilderFactory;
-import org.apache.logging.log4j.core.config.plugins.validation.constraints.ValidHost;
 import org.apache.logging.log4j.core.config.plugins.validation.constraints.ValidPort;
 
 /**
@@ -49,6 +48,14 @@ public class SocketAddress {
         this.socketAddress = new InetSocketAddress(host, port);
     }
 
+    private SocketAddress(final String host, final int port) {
+        // The host is resolved when the address is used instead of when the
+        // configuration is read: a host that is not in DNS yet must neither
+        // fail the configuration nor silently become the wildcard address.
+        this.socketAddress =
+                host == null ? new InetSocketAddress(port) : InetSocketAddress.createUnresolved(host, port);
+    }
+
     public InetSocketAddress getSocketAddress() {
         return socketAddress;
     }
@@ -65,6 +72,10 @@ public class SocketAddress {
         return socketAddress.getHostName();
     }
 
+    public String getHostString() {
+        return socketAddress.getHostString();
+    }
+
     @PluginBuilderFactory
     public static Builder newBuilder() {
         return new Builder();
@@ -72,16 +83,22 @@ public class SocketAddress {
 
     public static class Builder implements org.apache.logging.log4j.core.util.Builder<SocketAddress> {
 
+        // Kept as a String so that the address can be resolved when it is used
+        // rather than when the configuration is read.
         @PluginBuilderAttribute
-        @ValidHost
-        private InetAddress host;
+        private String host;
 
         @PluginBuilderAttribute
         @ValidPort
         private int port;
 
-        public Builder setHost(final InetAddress host) {
+        public Builder setHost(final String host) {
             this.host = host;
+            return this;
+        }
+
+        public Builder setHost(final InetAddress host) {
+            this.host = host == null ? null : host.getHostAddress();
             return this;
         }
 

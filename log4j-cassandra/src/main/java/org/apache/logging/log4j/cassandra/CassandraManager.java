@@ -286,16 +286,19 @@ public class CassandraManager extends AbstractDatabaseManager {
             this.batched = batched;
             this.batchType = batchType;
         }
+    }
 
-        private static InetSocketAddress[] convertAndAddDefaultPorts(final SocketAddress... socketAddresses) {
-            final InetSocketAddress[] inetSocketAddresses = new InetSocketAddress[socketAddresses.length];
-            for (int i = 0; i < inetSocketAddresses.length; i++) {
-                final SocketAddress socketAddress = socketAddresses[i];
-                inetSocketAddresses[i] = socketAddress.getPort() == 0
-                        ? new InetSocketAddress(socketAddress.getAddress(), DEFAULT_PORT)
-                        : socketAddress.getSocketAddress();
-            }
-            return inetSocketAddresses;
+    static InetSocketAddress[] convertAndAddDefaultPorts(final SocketAddress... socketAddresses) {
+        final InetSocketAddress[] inetSocketAddresses = new InetSocketAddress[socketAddresses.length];
+        for (int i = 0; i < inetSocketAddresses.length; i++) {
+            final SocketAddress socketAddress = socketAddresses[i];
+            // Keep the configured host name: a contact point that is not in DNS
+            // yet is resolved by the driver, and the address must not collapse
+            // to the wildcard address when the port is omitted.
+            inetSocketAddresses[i] = socketAddress.getPort() == 0
+                    ? new InetSocketAddress(socketAddress.getHostString(), DEFAULT_PORT)
+                    : socketAddress.getSocketAddress();
         }
+        return inetSocketAddresses;
     }
 }
