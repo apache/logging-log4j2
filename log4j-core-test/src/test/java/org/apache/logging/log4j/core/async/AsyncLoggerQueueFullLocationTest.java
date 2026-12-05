@@ -55,6 +55,9 @@ class AsyncLoggerQueueFullLocationTest {
     private static final StackTraceElement EXPLICIT_LOCATION =
             new StackTraceElement("com.example.Caller", "explicit", "Caller.java", 42);
 
+    private static final StackTraceElement NESTED_LOCATION =
+            new StackTraceElement("com.example.Caller", "nested", "Caller.java", 43);
+
     /**
      * Logs all events in the current thread, when the ring buffer is full.
      */
@@ -103,6 +106,21 @@ class AsyncLoggerQueueFullLocationTest {
         final Configuration configuration = context.getConfiguration();
         configuration.addAppender(appender);
         configuration.getRootLogger().addAppender(appender, null, null);
+        final AbstractAppender nesting = new AbstractAppender("Nesting", null, null, true, Property.EMPTY_ARRAY) {
+            @Override
+            public void append(final LogEvent event) {
+                if (Thread.currentThread() == testThread
+                        && "explicit".equals(event.getMessage().getFormattedMessage())) {
+                    context.getLogger(AsyncLoggerQueueFullLocationTest.class)
+                            .atInfo()
+                            .withLocation(NESTED_LOCATION)
+                            .log("nested");
+                }
+            }
+        };
+        nesting.start();
+        configuration.addAppender(nesting);
+        configuration.getRootLogger().addAppender(nesting, null, null);
         context.updateLoggers();
 
         final AsyncLogger logger = (AsyncLogger) context.getLogger(AsyncLoggerQueueFullLocationTest.class);
@@ -122,8 +140,9 @@ class AsyncLoggerQueueFullLocationTest {
             release.countDown();
         }
 
-        assertThat(locations).containsOnlyKeys("explicit", "builder", "classic");
+        assertThat(locations).containsOnlyKeys("explicit", "nested", "builder", "classic");
         assertThat(locations.get("explicit")).isEqualTo(EXPLICIT_LOCATION);
+        assertThat(locations.get("nested")).isEqualTo(NESTED_LOCATION);
         assertThat(locations.get("builder"))
                 .isNotNull()
                 .extracting(StackTraceElement::getMethodName)

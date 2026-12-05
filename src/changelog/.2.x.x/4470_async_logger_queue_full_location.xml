@@ -7,6 +7,6 @@
        type="fixed">
     <issue id="4470" link="https://github.com/apache/logging-log4j2/pull/4470"/>
     <description format="asciidoc">
-        Keep the caller location of events that asynchronous loggers log synchronously, because the ring buffer is full.
+        Keep the async logger location when the ring buffer is full.
     </description>
 </entry>
