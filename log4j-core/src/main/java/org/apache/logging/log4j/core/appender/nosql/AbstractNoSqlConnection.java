@@ -52,7 +52,7 @@ public abstract class AbstractNoSqlConnection<W, T extends NoSqlObject<W>> imple
             final Properties properties = new Properties();
             properties.load(input);
             final String regex = properties.getProperty("reservedFieldPattern");
-            if (regex == null || regex.trim().isEmpty()) {
+            if (regex == null || regex.isEmpty()) {
                 throw new IllegalStateException("Missing reservedFieldPattern in " + location);
             }
             return Pattern.compile(regex);
