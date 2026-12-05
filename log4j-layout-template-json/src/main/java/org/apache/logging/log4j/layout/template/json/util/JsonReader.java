@@ -277,72 +277,63 @@ public final class JsonReader {
     private Map<String, Object> readObject() {
         checkNestingDepth();
         nestingDepth++;
-        try {
-            final Map<String, Object> object = new LinkedHashMap<>();
-            String key = readObjectKey();
-            while (readToken != Delimiter.OBJECT_END) {
-                expectDelimiter(Delimiter.COLON, readToken());
-                if (readToken != Delimiter.OBJECT_END) {
-                    final Object value = readToken();
-                    object.put(key, value);
-                    if (readToken() == Delimiter.COMMA) {
-                        key = readObjectKey();
-                        if (key == null || Delimiter.exists(key)) {
-                            final String message = String.format(
-                                    "was expecting an object key at index %d: %s", readTokenStartIndex, readToken);
-                            throw new IllegalArgumentException(message);
-                        } else if (object.containsKey(key)) {
-                            final String message = String.format(
-                                    "found duplicate object key at index %d: %s", readTokenStartIndex, key);
-                            throw new IllegalArgumentException(message);
-                        }
-                    } else {
-                        expectDelimiter(Delimiter.OBJECT_END, readToken);
+        final Map<String, Object> object = new LinkedHashMap<>();
+        String key = readObjectKey();
+        while (readToken != Delimiter.OBJECT_END) {
+            expectDelimiter(Delimiter.COLON, readToken());
+            if (readToken != Delimiter.OBJECT_END) {
+                final Object value = readToken();
+                object.put(key, value);
+                if (readToken() == Delimiter.COMMA) {
+                    key = readObjectKey();
+                    if (key == null || Delimiter.exists(key)) {
+                        final String message = String.format(
+                                "was expecting an object key at index %d: %s", readTokenStartIndex, readToken);
+                        throw new IllegalArgumentException(message);
+                    } else if (object.containsKey(key)) {
+                        final String message =
+                                String.format("found duplicate object key at index %d: %s", readTokenStartIndex, key);
+                        throw new IllegalArgumentException(message);
                     }
+                } else {
+                    expectDelimiter(Delimiter.OBJECT_END, readToken);
                 }
             }
-            return object;
-        } finally {
-            nestingDepth--;
         }
+        nestingDepth--;
+        return object;
     }
 
     private List<Object> readArray() {
         checkNestingDepth();
         nestingDepth++;
-        try {
-            @SuppressWarnings("JdkObsolete")
-            final List<Object> array = new LinkedList<>();
-            readToken();
-            while (readToken != Delimiter.ARRAY_END) {
-                if (readToken instanceof Delimiter) {
+        @SuppressWarnings("JdkObsolete")
+        final List<Object> array = new LinkedList<>();
+        readToken();
+        while (readToken != Delimiter.ARRAY_END) {
+            if (readToken instanceof Delimiter) {
+                final String message =
+                        String.format("was expecting an array element at index %d: %s", readTokenStartIndex, readToken);
+                throw new IllegalArgumentException(message);
+            }
+            array.add(readToken);
+            if (readToken() == Delimiter.COMMA) {
+                if (readToken() == Delimiter.ARRAY_END) {
                     final String message = String.format(
-                            "was expecting an array element at index %d: %s",
-                            readTokenStartIndex, readToken);
+                            "was expecting an array element at index %d: %s", readTokenStartIndex, readToken);
                     throw new IllegalArgumentException(message);
                 }
-                array.add(readToken);
-                if (readToken() == Delimiter.COMMA) {
-                    if (readToken() == Delimiter.ARRAY_END) {
-                        final String message = String.format(
-                                "was expecting an array element at index %d: %s",
-                                readTokenStartIndex, readToken);
-                        throw new IllegalArgumentException(message);
-                    }
-                } else {
-                    expectDelimiter(Delimiter.ARRAY_END, readToken);
-                }
+            } else {
+                expectDelimiter(Delimiter.ARRAY_END, readToken);
             }
-            return array;
-        } finally {
-            nestingDepth--;
         }
+        nestingDepth--;
+        return array;
     }
 
     private void checkNestingDepth() {
         if (nestingDepth >= MAX_NESTING_DEPTH) {
-            final String message = String.format(
-                    "maximum JSON nesting depth of %d exceeded", MAX_NESTING_DEPTH);
+            final String message = String.format("maximum JSON nesting depth of %d exceeded", MAX_NESTING_DEPTH);
             throw new IllegalArgumentException(message);
         }
     }

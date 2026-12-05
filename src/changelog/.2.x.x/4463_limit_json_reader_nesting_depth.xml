@@ -6,7 +6,8 @@
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
     <issue id="4463" link="https://github.com/apache/logging-log4j2/issues/4463"/>
+    <issue id="4476" link="https://github.com/apache/logging-log4j2/pull/4476"/>
     <description format="asciidoc">
-        Limit the nesting depth of the JSON reader to prevent stack overflows.
+        Fix stack overflow on deeply nested JSON templates (limit: 128).
     </description>
 </entry>

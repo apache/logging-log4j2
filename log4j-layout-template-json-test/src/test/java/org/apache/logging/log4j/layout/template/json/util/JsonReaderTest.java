@@ -349,6 +349,21 @@ class JsonReaderTest {
         }
     }
 
+    @Test
+    void test_sibling_containers_do_not_add_to_nesting_depth() {
+        final StringBuilder array = new StringBuilder("[");
+        final StringBuilder object = new StringBuilder("{");
+        for (int i = 0; i < 129; i++) {
+            final String separator = i == 0 ? "" : ",";
+            array.append(separator).append("[]");
+            object.append(separator).append("\"k").append(i).append("\":{}");
+        }
+        final String arrayJson = array.append(']').toString();
+        final String objectJson = object.append('}').toString();
+        Assertions.assertThatCode(() -> JsonReader.read(arrayJson)).doesNotThrowAnyException();
+        Assertions.assertThatCode(() -> JsonReader.read(objectJson)).doesNotThrowAnyException();
+    }
+
     private String nestedJson(final String openingDelimiter, final String closingDelimiter, final int nestingDepth) {
         final StringBuilder json = new StringBuilder();
         for (int i = 0; i < nestingDepth; i++) {
