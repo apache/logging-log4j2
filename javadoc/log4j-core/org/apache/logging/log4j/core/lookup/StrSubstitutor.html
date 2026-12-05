@@ -183,6 +183,19 @@ implements <a href="../config/ConfigurationAware.html" title="interface in org.a
    The variable $${${name}} must be used.
  </pre>
  <p>
+ Inside a variable reference, the escape character also removes the special meaning of a
+ following <code>$</code>, <code>:</code>, <code>-</code> or <code>}</code> character.
+ This allows default values to contain closing braces or the <code>:-</code> sequence.
+ For example, if the <code>tz</code> variable is undefined:
+ </p>
+ <pre>
+   ${tz:-%d{HH:mm:ss$}{GMT+00$}}
+ </pre>
+ <p>
+ results in <code>%d{HH:mm:ss}{GMT+00}</code>. A <code>$${</code> inside a variable reference still escapes the
+ variable that follows, as outside of one.
+ </p>
+ <p>
  In some complex scenarios you might even want to perform substitution in the
  names of variables, for instance
  </p>

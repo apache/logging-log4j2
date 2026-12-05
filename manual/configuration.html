@@ -2183,6 +2183,10 @@ Otherwise, the expansion of <code>${name:-default}</code> is substituted.</p>
 <div class="paragraph">
 <p>The same rule applies to the <code>name</code> parameter: if it contains a <code>${</code> sequence, it must be escaped as <code>$${</code>.</p>
 </div>
+<div class="paragraph">
+<p>Inside an expression, a <code>$</code> also escapes a following <code>$</code>, <code>:</code>, <code>-</code> or <code>}</code> character, which then loses its special meaning.
+For example, if <code>tz</code> is undefined, <code>${tz:-%d{HH:mm:ss$}{GMT+00$}}</code> expands to <code>%d{HH:mm:ss}{GMT+00}</code>.</p>
+</div>
 </td>
 </tr>
 </table>
