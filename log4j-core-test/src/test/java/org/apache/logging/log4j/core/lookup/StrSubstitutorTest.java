@@ -142,7 +142,6 @@ class StrSubstitutorTest {
     void testEscapedClosingBraceInDefaultValue() {
         final Map<String, String> valuesMap = new HashMap<>();
         final StrSubstitutor sub = new StrSubstitutor(valuesMap);
-        // Example from https://github.com/apache/logging-log4j2/issues/2679
         assertEquals("%d{yyyy-MM-dd HH:mm:ss}{GMT+00}", sub.replace("${undefined:-%d{yyyy-MM-dd HH:mm:ss$}{GMT+00$}}"));
         assertEquals("}", sub.replace("${undefined:-$}}"));
         final StrSubstitutor interpolating = new StrSubstitutor(new Interpolator(new PropertiesLookup(valuesMap)));
@@ -172,7 +171,6 @@ class StrSubstitutorTest {
         final StrSubstitutor sub = new StrSubstitutor(valuesMap);
         assertEquals("value", sub.replace("${name$:-x}"));
         assertEquals("value", sub.replace("${name:$-x}"));
-        // Example from https://github.com/apache/logging-log4j2/issues/2679: a system property named `-foo`
         final String property = "-" + TESTKEY;
         System.setProperty(property, TESTVAL);
         try {
@@ -274,6 +272,14 @@ class StrSubstitutorTest {
         final StrSubstitutor sub = new StrSubstitutor(new HashMap<>());
         sub.setEnableSubstitutionInVariables(false);
         assertEquals("a}b", sub.replace("${undefined:-a$}b}"));
+    }
+
+    @Test
+    void testUnclosedVariableAfterResolvedVariable() {
+        final Map<String, String> map = new HashMap<>();
+        map.put("b", "B");
+        final StrSubstitutor sub = new StrSubstitutor(map);
+        assertEquals("B ${abc", sub.replace("${b} ${abc"));
     }
 
     @Test

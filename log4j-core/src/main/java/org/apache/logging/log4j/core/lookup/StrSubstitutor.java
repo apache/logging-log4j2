@@ -1068,7 +1068,6 @@ public class StrSubstitutor implements ConfigurationAware {
                 final int startPos = pos;
                 pos = findVariableSuffix(chars, startPos + startMatchLen, offset, bufEnd);
                 if (pos < 0) {
-                    // no variable end marker
                     pos = bufEnd;
                 } else {
                     final int endMatchLen = suffixMatcher.isMatch(chars, pos, offset, bufEnd);
@@ -1260,15 +1259,13 @@ public class StrSubstitutor implements ConfigurationAware {
             final int prefixLen = prefixMatcher.isMatch(chars, pos, start, end);
             final int last = text.length() - 1;
             if (prefixLen != 0 && last >= 0 && text.charAt(last) == escape) {
-                // escaped variable: drop the escape character, wherever it comes from, and keep the prefix as text
                 literalPositions.clear(last);
                 text.setLength(last);
                 text.append(chars, pos, prefixLen);
                 pos += prefixLen;
             } else if (prefixLen != 0) {
                 final int suffixPos = findVariableSuffix(chars, pos + prefixLen, start, end);
-                final int varEnd =
-                        suffixPos < 0 ? end : suffixPos + suffixMatcher.isMatch(chars, suffixPos, start, end);
+                final int varEnd = suffixPos + suffixMatcher.isMatch(chars, suffixPos, start, end);
                 final StringBuilder nested = new StringBuilder(varEnd - pos).append(chars, pos, varEnd - pos);
                 substitute(event, nested, 0, nested.length(), priorVariables);
                 text.append(nested);
