@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Release notes :: Apache Log4j</title>
     <link rel="canonical" href="https://logging.apache.org/log4j/2.x/release-notes.html">
-    <meta name="generator" content="Antora 3.2.1">
+    <meta name="generator" content="Antora 3.2.3">
 <link rel="stylesheet" href="./_/css/site.css">
 <link rel="icon" href="./_/../_images/favicon.ico" type="image/x-icon">
 <!-- `@asciidoctor/tabs` extension styles -->
@@ -638,6 +638,9 @@
 </li>
 <li>
 <p>Escape <code>newLineEscape</code> in RFC 5424 SD values, so <code>\n</code> is sent as <code>\\n</code>. (<a href="https://github.com/apache/logging-log4j2/issues/4464">4464</a>, <a href="https://github.com/apache/logging-log4j2/pull/4471">4471</a>)</p>
+</li>
+<li>
+<p>Keep the async logger location when the ring buffer is full. (<a href="https://github.com/apache/logging-log4j2/pull/4470">4470</a>)</p>
 </li>
 <li>
 <p>Fix the <code>createOnDemand</code> behavior of <code>RollingFileAppender</code> to correctly defer file and directory creation until the first log event, while preserving eager creation when disabled. (<a href="https://github.com/apache/logging-log4j2/issues/2006">2006</a>, <a href="https://github.com/apache/logging-log4j2/pull/4072">4072</a>)</p>
