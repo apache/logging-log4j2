@@ -26,12 +26,14 @@ import org.apache.logging.log4j.core.test.appender.ListAppender;
 import org.apache.logging.log4j.core.test.junit.LoggerContextSource;
 import org.apache.logging.log4j.core.test.junit.Named;
 import org.apache.logging.log4j.core.util.Constants;
+import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.message.SimpleMessage;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.SetSystemProperty;
 
 /**
- * Verifies that a global {@link ScriptFilter} whose script logs does not re-enter itself.
+ * Verifies that a {@link ScriptFilter} whose script logs does not re-enter itself.
  *
  * @see <a href="https://github.com/apache/logging-log4j2/issues/3335">#3335</a>
  */
@@ -53,6 +55,32 @@ class ScriptFilterRecursionTest {
     @LoggerContextSource("filter/ScriptFilterRecursionTest-neutral.xml")
     void nestedEvaluationReturnsOnMismatchNeutral(
             final LoggerContext context, @Named("List") final ListAppender appender) {
+        final Logger logger = context.getLogger(ScriptFilterRecursionTest.class);
+        logger.info("outer");
+        assertThat(messages(appender)).containsExactly("from script", "outer");
+    }
+
+    @Test
+    @LoggerContextSource("filter/ScriptFilterRecursionTest-neutral.xml")
+    void nestedEvaluationWithParameterizedMessage(
+            final LoggerContext context, @Named("List") final ListAppender appender) {
+        final Logger logger = context.getLogger(ScriptFilterRecursionTest.class);
+        logger.info("{} message", "outer");
+        assertThat(messages(appender)).containsExactly("from script", "outer message");
+    }
+
+    @Test
+    @LoggerContextSource("filter/ScriptFilterRecursionTest-neutral.xml")
+    void nestedEvaluationWithMessageObject(final LoggerContext context, @Named("List") final ListAppender appender) {
+        final Logger logger = context.getLogger(ScriptFilterRecursionTest.class);
+        final Message message = new SimpleMessage("outer");
+        logger.info(message);
+        assertThat(messages(appender)).containsExactly("from script", "outer");
+    }
+
+    @Test
+    @LoggerContextSource("filter/ScriptFilterRecursionTest-root.xml")
+    void nestedEvaluationOnLoggerFilter(final LoggerContext context, @Named("List") final ListAppender appender) {
         final Logger logger = context.getLogger(ScriptFilterRecursionTest.class);
         logger.info("outer");
         assertThat(messages(appender)).containsExactly("from script", "outer");

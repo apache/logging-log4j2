@@ -46,7 +46,6 @@ public final class ScriptFilter extends AbstractFilter {
 
     private final AbstractScript script;
     private final Configuration configuration;
-    // Set while this thread runs the script, so logging from the script or its engine does not re-enter it.
     private final ThreadLocal<Boolean> evaluating = new ThreadLocal<>();
 
     private ScriptFilter(

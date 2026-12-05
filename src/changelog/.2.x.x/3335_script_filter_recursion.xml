@@ -6,6 +6,6 @@
     <issue id="3335" link="https://github.com/apache/logging-log4j2/issues/3335"/>
     <issue id="4435" link="https://github.com/apache/logging-log4j2/pull/4435"/>
     <description format="asciidoc">
-      Prevent `StackOverflowError` when a global `ScriptFilter` script, or its scripting engine, logs during evaluation.
+      Fix `StackOverflowError` when a `ScriptFilter` script logs.
     </description>
 </entry>
