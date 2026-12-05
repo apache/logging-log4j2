@@ -32,11 +32,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.SetSystemProperty;
 
-/**
- * Verifies that a {@link ScriptFilter} whose script logs does not re-enter itself.
- *
- * @see <a href="https://github.com/apache/logging-log4j2/issues/3335">#3335</a>
- */
 @SetSystemProperty(key = Constants.SCRIPT_LANGUAGES, value = "Groovy")
 @Tag("groovy")
 class ScriptFilterRecursionTest {
