@@ -464,6 +464,24 @@
               </includes>
             </configuration>
           </execution>
+          <execution>
+            <id>test-with-jackson-3</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <additionalClasspathDependencies>
+                <dependency>
+                  <groupId>tools.jackson.dataformat</groupId>
+                  <artifactId>jackson-dataformat-yaml</artifactId>
+                  <version>${jackson3.version}</version>
+                </dependency>
+              </additionalClasspathDependencies>
+              <includes>
+                <include>**/YamlConfigurationFactoryJackson3IT.java</include>
+              </includes>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
 
@@ -490,6 +508,40 @@
   </build>
 
   <profiles>
+
+    <!-- Extends the `java8-tests` profile in `log4j-parent`, which only modifies the `default-test` run:
+         the `jdk.serialFilter` of the `test-serial-filter` run must work on all supported JDKs, including Java 8. -->
+    <profile>
+
+      <id>java8-tests</id>
+
+      <activation>
+        <property>
+          <name>env.CI</name>
+          <value>true</value>
+        </property>
+      </activation>
+
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>test-serial-filter</id>
+                <configuration>
+                  <jdkToolchain>
+                    <version>[1.8, 9)</version>
+                  </jdkToolchain>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+
+    </profile>
 
     <!-- Fixes incompatible with Java 8 -->
     <profile>
