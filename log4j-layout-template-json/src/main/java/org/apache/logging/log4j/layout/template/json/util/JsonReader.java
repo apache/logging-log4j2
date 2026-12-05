@@ -27,7 +27,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A simple JSON parser mapping tokens to basic Java types.
+ * A simple JSON parser mapping tokens to basic Java types. This is an internal
+ * implementation detail intended for trusted Log4j input, not a general-purpose
+ * parser for untrusted input.
  * <p>
  * The type mapping is as follows:
  * <p>
@@ -47,6 +49,8 @@ import java.util.Objects;
  * <a href="https://github.com/bolerio/mjson/blob/e7a4da2daa6e17a63ec057948bc30818e8f44686/src/java/mjson/Json.java#L2684">mjson</a>.
  */
 public final class JsonReader {
+
+    private static final int MAX_NESTING_DEPTH = 128;
 
     private enum Delimiter {
         OBJECT_START("{"),
@@ -86,6 +90,8 @@ public final class JsonReader {
     private int readTokenStartIndex = -1;
 
     private Object readToken;
+
+    private int nestingDepth;
 
     private final StringBuilder buffer;
 
@@ -269,6 +275,8 @@ public final class JsonReader {
     }
 
     private Map<String, Object> readObject() {
+        checkNestingDepth();
+        nestingDepth++;
         final Map<String, Object> object = new LinkedHashMap<>();
         String key = readObjectKey();
         while (readToken != Delimiter.OBJECT_END) {
@@ -292,10 +300,13 @@ public final class JsonReader {
                 }
             }
         }
+        nestingDepth--;
         return object;
     }
 
     private List<Object> readArray() {
+        checkNestingDepth();
+        nestingDepth++;
         @SuppressWarnings("JdkObsolete")
         final List<Object> array = new LinkedList<>();
         readToken();
@@ -316,7 +327,15 @@ public final class JsonReader {
                 expectDelimiter(Delimiter.ARRAY_END, readToken);
             }
         }
+        nestingDepth--;
         return array;
+    }
+
+    private void checkNestingDepth() {
+        if (nestingDepth >= MAX_NESTING_DEPTH) {
+            final String message = String.format("maximum JSON nesting depth of %d exceeded", MAX_NESTING_DEPTH);
+            throw new IllegalArgumentException(message);
+        }
     }
 
     private String readObjectKey() {
