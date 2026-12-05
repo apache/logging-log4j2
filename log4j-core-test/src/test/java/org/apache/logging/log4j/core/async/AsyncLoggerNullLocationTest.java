@@ -29,6 +29,7 @@ import org.apache.logging.log4j.core.test.junit.Tags;
 import org.apache.logging.log4j.core.util.Constants;
 import org.apache.logging.log4j.message.SimpleMessage;
 import org.apache.logging.log4j.spi.AbstractLogger;
+import org.apache.logging.log4j.spi.ExtendedLoggerWrapper;
 import org.apache.logging.log4j.util.Strings;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,9 +68,11 @@ class AsyncLoggerNullLocationTest {
         final StackTraceElement supplied = new StackTraceElement("com.example.Caller", "supplied", "Caller.java", 7);
         logger.logMessage(Level.INFO, null, fqcn, supplied, new SimpleMessage("supplied-location"), null);
 
+        new ExtendedLoggerWrapper(logger, logger.getName(), logger.getMessageFactory()).info("wrapped");
+
         context.stop();
 
-        assertEquals(2, app.getEvents().size());
+        assertEquals(3, app.getEvents().size());
         final LogEvent computed = app.getEvents().get(0);
         assertNotNull(computed.getSource(), "null location should be computed when includeLocation is enabled");
         assertEquals(
@@ -81,5 +84,11 @@ class AsyncLoggerNullLocationTest {
         assertEquals("com.example.Caller", explicit.getSource().getClassName());
         assertEquals("supplied", explicit.getSource().getMethodName());
         assertEquals(7, explicit.getSource().getLineNumber());
+
+        final LogEvent wrapped = app.getEvents().get(2);
+        assertNotNull(wrapped.getSource(), "location should be computed for an ExtendedLoggerWrapper");
+        assertEquals(
+                "nullLocationIsComputedWhenIncludeLocationIsEnabled",
+                wrapped.getSource().getMethodName());
     }
 }
