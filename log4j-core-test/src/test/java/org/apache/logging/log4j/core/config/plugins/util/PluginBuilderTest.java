@@ -59,6 +59,7 @@ import org.apache.logging.log4j.core.config.plugins.visitors.PluginValueVisitor;
 import org.apache.logging.log4j.core.util.Builder;
 import org.apache.logging.log4j.status.StatusLogger;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
@@ -138,6 +139,7 @@ class PluginBuilderTest {
     }
 
     @Test
+    @Tag("java16")
     @EnabledForJreRange(min = JRE.JAVA_16)
     void buildUsesReflectionOnlyOnPluginFields() {
         final PluginType<JdkSubclassPlugin> type =
@@ -152,6 +154,7 @@ class PluginBuilderTest {
     }
 
     @Test
+    @Tag("java16")
     @EnabledForJreRange(min = JRE.JAVA_16)
     void validateFieldsUsesReflectionOnlyOnPluginFields() {
         final JdkSubclassBuilder builder = new JdkSubclassBuilder();
