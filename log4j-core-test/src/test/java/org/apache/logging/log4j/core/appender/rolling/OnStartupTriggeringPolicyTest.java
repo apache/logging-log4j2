@@ -18,6 +18,7 @@ package org.apache.logging.log4j.core.appender.rolling;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
@@ -35,6 +36,7 @@ import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.logging.log4j.core.config.Configuration;
@@ -96,6 +98,72 @@ class OnStartupTriggeringPolicyTest {
         OnStartupTriggeringPolicy.createPolicy(1).initialize(manager);
 
         verify(manager).rollover();
+    }
+
+    /**
+     * A file created on demand by the running JVM must not be rolled over when a second
+     * {@code LoggerContext} configures an appender on the same file.
+     *
+     * @see <a href="https://github.com/apache/logging-log4j2/issues/4551">Issue #4551</a>
+     */
+    @Test
+    void testSecondContextDoesNotRollFileCreatedOnDemandByFirstContext() throws Exception {
+        final Configuration configuration = new DefaultConfiguration();
+        final Path target = tempDir.resolve("test.log");
+        final String pattern = tempDir.resolve("test-%d{yyyy-MM-dd}-%i.log").toString();
+        final PatternLayout layout = PatternLayout.newBuilder()
+                .setPattern("%msg")
+                .setConfiguration(configuration)
+                .build();
+        final RolloverStrategy strategy = DefaultRolloverStrategy.newBuilder()
+                .setConfig(configuration)
+                .build();
+        final OnStartupTriggeringPolicy policy = OnStartupTriggeringPolicy.createPolicy(1);
+
+        try (final RollingFileManager manager = RollingFileManager.getFileManager(
+                target.toString(),
+                pattern,
+                true,
+                false,
+                policy,
+                strategy,
+                null,
+                layout,
+                8192,
+                true,
+                true,
+                null,
+                null,
+                null,
+                configuration)) {
+            assertNotNull(manager);
+            assertFalse(Files.exists(target), "File must not exist before the first event");
+            assertEquals(0, manager.getFileTime(), "No file time before the file is created");
+
+            // First context writes one event: the file is created on demand.
+            final byte[] event = TEST_DATA.getBytes(StandardCharsets.UTF_8);
+            manager.writeToDestination(event, 0, event.length);
+            assertTrue(Files.exists(target), "File must exist after the first event");
+            assertEquals(
+                    TEST_DATA, new String(Files.readAllBytes(target), StandardCharsets.UTF_8));
+
+            // The manager must have recorded the file time when it created the file.
+            assertTrue(manager.getFileTime() > 0, "File time must be recorded when the file is created");
+
+            // Second context configures an appender on the same file: a fresh policy initializes
+            // against the shared manager and must not roll the file over.
+            OnStartupTriggeringPolicy.createPolicy(1).initialize(manager);
+
+            assertEquals(
+                    TEST_DATA,
+                    new String(Files.readAllBytes(target), StandardCharsets.UTF_8),
+                    "File must not have been rolled over");
+            try (final Stream<Path> contents = Files.list(tempDir)) {
+                final List<Path> files = contents.collect(Collectors.toList());
+                assertEquals(1, files.size(), "No rolled file must exist, files = " + files);
+                assertEquals(target, files.get(0));
+            }
+        }
     }
 
     @Test
