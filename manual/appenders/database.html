@@ -2537,7 +2537,12 @@ implementation that formats a log event as
 <ul>
 <li>
 <p>If the optional <a href="#NoSqlAppender-element-Layout"><code>Layout</code></a> configuration element is provided, the
-<a href="../messages.html#MapMessage" class="xref page"><code>MapMessage</code></a> returned by the layout will be converted into its NoSQL document.</p>
+<a href="../messages.html#MapMessage" class="xref page"><code>MapMessage</code></a> returned by the layout will be converted into its NoSQL document.
+Since <code>2.27.0</code>, root fields reserved by the provider are skipped, with a warning logged once per appender manager.
+MongoDB reserves <code><em>id</code>, allowing the driver to generate document identifiers.
+CouchDB skips every root field beginning with <code></em></code>, including <code>_id</code>, <code>_rev</code>, <code>_deleted</code>, and <code>_attachments</code>.
+These CouchDB control and metadata fields cannot be supplied through a <code>MapMessage</code>.
+Nested fields are unchanged.</p>
 </li>
 <li>
 <p>Otherwise, a default conversion will be applied.

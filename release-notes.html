@@ -434,6 +434,9 @@
 <p>Replace <code>ObjectArrayMessage</code> and <code>ParameterizedMessage</code> arguments that cannot be serialized with their string form. (<a href="https://github.com/apache/logging-log4j2/pull/4274">4274</a>)</p>
 </li>
 <li>
+<p>Skip reserved root fields in NoSQL <code>MapMessage</code> documents. (<a href="https://github.com/apache/logging-log4j2/issues/4331">4331</a>, <a href="https://github.com/apache/logging-log4j2/pull/4411">4411</a>)</p>
+</li>
+<li>
 <p>When deserializing with <code>FilteredObjectInputStream</code>, also apply the <code>ObjectInputFilter</code> of the outer stream to nested objects. (<a href="https://github.com/apache/logging-log4j2/pull/4365">4365</a>)</p>
 </li>
 <li>
@@ -488,6 +491,9 @@
 </li>
 <li>
 <p>Reject a <code>KeyValuePair</code> without a key at configuration time. (<a href="https://github.com/apache/logging-log4j2/issues/3472">3472</a>)</p>
+</li>
+<li>
+<p>Fix <code>log4j-cassandra</code> resolving ASM 5.0.3 under Maven 4. (<a href="https://github.com/apache/logging-log4j2/issues/3780">3780</a>, <a href="https://github.com/apache/logging-log4j2/pull/4436">4436</a>)</p>
 </li>
 <li>
 <p>Fix precision detection in legacy date &amp; time pattern formatting (<a href="https://github.com/apache/logging-log4j2/issues/3816">3816</a>, <a href="https://github.com/apache/logging-log4j2/pull/4220">4220</a>)</p>
