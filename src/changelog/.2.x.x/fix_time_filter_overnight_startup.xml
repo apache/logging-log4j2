@@ -3,5 +3,6 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
-  <description format="asciidoc">Fix `TimeFilter` rejecting events after midnight within an overnight interval on startup or after an idle period.</description>
+  <issue id="4479" link="https://github.com/apache/logging-log4j2/pull/4479"/>
+  <description format="asciidoc">Fix overnight `TimeFilter` not matching events after midnight.</description>
 </entry>

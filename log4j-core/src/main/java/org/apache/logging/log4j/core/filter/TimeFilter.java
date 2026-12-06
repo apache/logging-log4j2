@@ -88,8 +88,7 @@ public final class TimeFilter extends AbstractFilter {
         this.startTime = start;
         this.endTime = end;
         this.timeZone = timeZone;
-        // The current overnight interval may have started yesterday.
-        final LocalDate startDate = end.isBefore(start) ? now.minusDays(1) : now;
+        final LocalDate startDate = !start.isBefore(end) ? now.minusDays(1) : now;
         this.start = ZonedDateTime.of(startDate, startTime, timeZone)
                 .withEarlierOffsetAtOverlap()
                 .toInstant()
@@ -128,8 +127,7 @@ public final class TimeFilter extends AbstractFilter {
         }
         LocalDate date =
                 Instant.ofEpochMilli(currentTimeMillis).atZone(timeZone).toLocalDate();
-        if (endTime.isBefore(startTime)) {
-            // The first event after an idle period may belong to yesterday's interval.
+        if (!startTime.isBefore(endTime)) {
             final LocalDate previousDate = date.minusDays(1);
             final long previousStart = ZonedDateTime.of(previousDate, startTime, timeZone)
                     .withEarlierOffsetAtOverlap()

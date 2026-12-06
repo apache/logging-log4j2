@@ -23,6 +23,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import org.apache.logging.log4j.core.Filter.Result;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -74,6 +75,25 @@ class TimeFilterOvernightTest {
         final LocalDate date = LocalDate.of(2026, 11, 14);
         final ZoneId zone = ZoneId.of("UTC");
         assertResult(overnightFilter(date, zone), date, time, zone, expected);
+    }
+
+    @Test
+    void matchesUpToEndFollowingIdleDays() {
+        final LocalDate date = LocalDate.of(2026, 11, 14);
+        final ZoneId zone = ZoneId.of("UTC");
+        assertResult(overnightFilter(date.minusDays(2), zone), date, LocalTime.of(2, 0), zone, Result.ACCEPT);
+        assertResult(
+                overnightFilter(date.minusDays(2), zone), date, LocalTime.parse("02:00:00.001"), zone, Result.DENY);
+    }
+
+    @Test
+    void matchesAllDayWhenStartEqualsEnd() {
+        final LocalDate date = LocalDate.of(2026, 11, 14);
+        final ZoneId zone = ZoneId.of("UTC");
+        final TimeFilter filter =
+                new TimeFilter(LocalTime.of(5, 0), LocalTime.of(5, 0), zone, Result.ACCEPT, Result.DENY, date);
+        assertResult(filter, date, LocalTime.of(3, 0), zone, Result.ACCEPT);
+        assertResult(filter, date.plusDays(3), LocalTime.of(3, 0), zone, Result.ACCEPT);
     }
 
     private static TimeFilter overnightFilter(final LocalDate date, final ZoneId zone) {
