@@ -96,7 +96,23 @@ public class OnStartupTriggeringPolicy extends AbstractTriggeringPolicy {
     }
 
     static boolean isFileOlderThanStartup(final long fileTime, final long startupTime) {
-        return RollingFileManager.alignMillisToSecond(fileTime) < RollingFileManager.alignMillisToSecond(startupTime);
+        return floorMillisToSecond(fileTime) < floorMillisToSecond(startupTime);
+    }
+
+    /**
+     * Floors the given time to whole seconds.
+     * <p>
+     * Unlike {@link RollingFileManager#alignMillisToSecond(long)}, which rounds to the nearest second, flooring never
+     * moves a time forward. Rounding the JVM start time up can make a file created by the running JVM look older
+     * than the JVM when the file system reports its creation time with whole-second resolution, while flooring both
+     * sides still rolls files that are genuinely older and preserves the ordering of times known with sub-second
+     * precision.
+     * </p>
+     *
+     * @see <a href="https://github.com/apache/logging-log4j2/issues/4552">Issue #4552</a>
+     */
+    private static long floorMillisToSecond(final long millis) {
+        return Math.floorDiv(millis, 1000) * 1000;
     }
 
     /**
