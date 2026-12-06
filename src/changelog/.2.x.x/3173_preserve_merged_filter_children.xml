@@ -4,5 +4,6 @@
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
   <issue id="3173" link="https://github.com/apache/logging-log4j2/issues/3173"/>
-  <description format="asciidoc">Preserve filter child elements when creating a composite filter during configuration merging.</description>
+  <issue id="4478" link="https://github.com/apache/logging-log4j2/pull/4478"/>
+  <description format="asciidoc">Fix composite configurations dropping the children of a filter.</description>
 </entry>

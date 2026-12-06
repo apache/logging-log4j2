@@ -99,9 +99,43 @@ class CompositeConfigurationFilterTest {
         }
     }
 
+    @ParameterizedTest(name = "targetFilters={0}")
+    @CsvSource({"1", "2"})
+    @Issue("https://github.com/apache/logging-log4j2/issues/3173")
+    void preservesLoggerFilterChildren(final int targetFilterCount) throws Exception {
+        String targetFilters = THRESHOLD_FILTER;
+        if (targetFilterCount == 2) {
+            targetFilters = "<Filters>" + targetFilters + MARKER_FILTER + "</Filters>";
+        }
+
+        try (final LoggerContext context = new LoggerContext("compositeLoggerFilters")) {
+            final CompositeConfiguration configuration = new CompositeConfiguration(Arrays.asList(
+                    xmlConfiguration(context, "", targetFilters), xmlConfiguration(context, "", DYNAMIC_FILTER)));
+            context.start(configuration);
+
+            final Filter filter = configuration.getLoggerConfig("app").getFilter();
+            final CompositeFilter merged = assertInstanceOf(CompositeFilter.class, filter);
+            assertEquals(targetFilterCount + 1, merged.size());
+            assertInstanceOf(ThresholdFilter.class, merged.getFiltersArray()[0]);
+            final DynamicThresholdFilter dynamic =
+                    assertInstanceOf(DynamicThresholdFilter.class, merged.getFiltersArray()[targetFilterCount]);
+            assertAll(
+                    () -> assertEquals("loginId", dynamic.getKey()),
+                    () -> assertEquals(2, dynamic.getLevelMap().size()),
+                    () -> assertEquals(Level.DEBUG, dynamic.getLevelMap().get("alice")),
+                    () -> assertEquals(Level.INFO, dynamic.getLevelMap().get("bob")));
+        }
+    }
+
     private static XmlConfiguration xmlConfiguration(final LoggerContext context, final String filters)
             throws Exception {
-        final String xml = "<Configuration>" + filters + "<Loggers><Root level=\"ALL\"/></Loggers></Configuration>";
+        return xmlConfiguration(context, filters, "");
+    }
+
+    private static XmlConfiguration xmlConfiguration(
+            final LoggerContext context, final String filters, final String loggerFilters) throws Exception {
+        final String xml = "<Configuration>" + filters + "<Loggers><Logger name=\"app\" level=\"ALL\">" + loggerFilters
+                + "</Logger><Root level=\"ALL\"/></Loggers></Configuration>";
         return new XmlConfiguration(
                 context, new ConfigurationSource(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))));
     }

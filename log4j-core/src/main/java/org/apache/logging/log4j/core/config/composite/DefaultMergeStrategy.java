@@ -178,7 +178,7 @@ public class DefaultMergeStrategy implements MergeStrategy {
                                         for (final Node targetChild : targetNode.getChildren()) {
                                             if (isFilterNode(targetChild)) {
                                                 updateFilterNode(
-                                                        loggerNode, targetChild, sourceLoggerChild, pluginManager);
+                                                        targetNode, targetChild, sourceLoggerChild, pluginManager);
                                                 foundFilter = true;
                                                 break;
                                             }
