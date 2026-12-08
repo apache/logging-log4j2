@@ -536,6 +536,17 @@
                   </jdkToolchain>
                 </configuration>
               </execution>
+              <!-- default-test runs on Java 8; run the Java 16+ reflection tests on the build JDK. -->
+              <execution>
+                <id>test-java16-plugin-builder</id>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <groups>java16</groups>
+                  <reportNameSuffix>java16-plugin-builder</reportNameSuffix>
+                </configuration>
+              </execution>
             </executions>
           </plugin>
         </plugins>
