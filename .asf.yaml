@@ -65,11 +65,12 @@ github:
     # auto-delete head branches after being merged
     del_branch_on_merge: true
 
-  # Enforce squashing while merging PRs.
-  # Otherwise, the git log gets polluted severely.
+  # Squashing is the default way to merge PRs: otherwise, the git log gets polluted severely.
+  # Merge commits are also allowed, to preserve the individual commits of PRs
+  # that combine several changes, such as backports and cherry-picks.
   enabled_merge_buttons:
     squash:  true
-    merge:   false
+    merge:   true
     rebase:  false
 
   rulesets:
