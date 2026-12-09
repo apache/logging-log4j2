@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns="https://logging.apache.org/xml/ns"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+           https://logging.apache.org/xml/ns
+           https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
+       type="added">
+  <issue id="4558" link="https://github.com/apache/logging-log4j2/issues/4558"/>
+  <description format="asciidoc">
+    Add an optional `Ssl` element to the Cassandra appender to configure TLS through `SslConfiguration`,
+    falling back to the global `log4j2.*` TLS system properties when it is absent.
+  </description>
+</entry>

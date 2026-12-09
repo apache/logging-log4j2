@@ -29,6 +29,7 @@ import org.apache.logging.log4j.core.config.plugins.PluginBuilderFactory;
 import org.apache.logging.log4j.core.config.plugins.PluginElement;
 import org.apache.logging.log4j.core.config.plugins.validation.constraints.Required;
 import org.apache.logging.log4j.core.net.SocketAddress;
+import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
 import org.apache.logging.log4j.core.util.Clock;
 
 /**
@@ -78,6 +79,13 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
 
         @PluginBuilderAttribute
         private boolean useTls;
+
+        /**
+         * TLS configuration to use when {@link #useTls} is enabled. If absent, the global TLS configuration from
+         * {@code log4j2.*} system properties is used.
+         */
+        @PluginElement("Ssl")
+        private SslConfiguration sslConfiguration;
 
         @PluginBuilderAttribute
         @Required(message = "No cluster name provided")
@@ -136,6 +144,11 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
             return asBuilder();
         }
 
+        public B setSslConfiguration(final SslConfiguration sslConfiguration) {
+            this.sslConfiguration = sslConfiguration;
+            return asBuilder();
+        }
+
         public B setClusterName(final String clusterName) {
             this.clusterName = clusterName;
             return asBuilder();
@@ -188,6 +201,7 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
                     contactPoints,
                     columns,
                     useTls,
+                    sslConfiguration,
                     clusterName,
                     keyspace,
                     table,
