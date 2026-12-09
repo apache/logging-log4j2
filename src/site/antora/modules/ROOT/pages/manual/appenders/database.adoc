@@ -265,11 +265,17 @@ Otherwise, they will be ignored.
 |
 | The username to use to connect to Cassandra. By default, no username or password is used.
 
-| useTls
+| [[CassandraAppender-attr-useTls]]useTls
 | `boolean`
 | `false`
-| Whether to use TLS/SSL to connect to Cassandra. This is `false` by default. To verify the host name against the TLS
-certificate, set the `log4j2.sslVerifyHostName` system property to `true` (this setting is `false` by default).
+a|
+Whether to use TLS/SSL to connect to Cassandra. This is `false` by default.
+
+The TLS parameters can be configured with a nested <<CassandraAppender-element-Ssl,`Ssl`>> element.
+If no `Ssl` element is provided, the global TLS configuration from the
+xref:manual/systemproperties.adoc#properties-transport-security[`log4j2.*` system properties] is used, including
+xref:manual/systemproperties.adoc#log4j2.sslVerifyHostName[`log4j2.sslVerifyHostName`] to verify the host name
+against the TLS certificate (this setting is `false` by default).
 |===
 
 [#CassandraAppender-elements]
@@ -303,6 +309,14 @@ https://cassandra.apache.org/doc/stable/cassandra/cql/definitions.html#terms[CQL
 If absent, `localhost:9042` will be used.
 
 See <<SocketAddress>> for the configuration syntax.
+
+| [[CassandraAppender-element-Ssl]]xref:manual/appenders/network.adoc#SslConfiguration[`Ssl`]
+| zero or one
+|
+It specifies the TLS parameters to use when <<CassandraAppender-attr-useTls,`useTls`>> is enabled, including the
+key store, trust store, protocol and host name verification.
+If absent, the global TLS configuration from the
+xref:manual/systemproperties.adoc#properties-transport-security[`log4j2.*` system properties] is used.
 |===
 
 Additional runtime dependencies are required for using the Cassandra Appender:

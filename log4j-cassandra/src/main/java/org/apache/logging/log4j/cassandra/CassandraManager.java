@@ -39,6 +39,8 @@ import org.apache.logging.log4j.core.appender.db.ColumnMapping;
 import org.apache.logging.log4j.core.config.plugins.convert.DateTypeConverter;
 import org.apache.logging.log4j.core.config.plugins.convert.TypeConverters;
 import org.apache.logging.log4j.core.net.SocketAddress;
+import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
+import org.apache.logging.log4j.core.net.ssl.SslConfigurationFactory;
 import org.apache.logging.log4j.spi.ThreadContextMap;
 import org.apache.logging.log4j.spi.ThreadContextStack;
 import org.apache.logging.log4j.util.PropertiesUtil;
@@ -153,10 +155,43 @@ public class CassandraManager extends AbstractDatabaseManager {
             final BatchStatement.Type batchType) {
         return getManager(
                 name,
+                contactPoints,
+                columns,
+                useTls,
+                null,
+                clusterName,
+                keyspace,
+                table,
+                username,
+                password,
+                useClockForTimestampGenerator,
+                bufferSize,
+                batched,
+                batchType);
+    }
+
+    public static CassandraManager getManager(
+            final String name,
+            final SocketAddress[] contactPoints,
+            final ColumnMapping[] columns,
+            final boolean useTls,
+            final SslConfiguration sslConfiguration,
+            final String clusterName,
+            final String keyspace,
+            final String table,
+            final String username,
+            final String password,
+            final boolean useClockForTimestampGenerator,
+            final int bufferSize,
+            final boolean batched,
+            final BatchStatement.Type batchType) {
+        return getManager(
+                name,
                 new FactoryData(
                         contactPoints,
                         columns,
                         useTls,
+                        sslConfiguration,
                         clusterName,
                         keyspace,
                         table,
@@ -179,8 +214,9 @@ public class CassandraManager extends AbstractDatabaseManager {
                     .addContactPointsWithPorts(data.contactPoints)
                     .withClusterName(data.clusterName);
             if (data.useTls) {
-                if (PropertiesUtil.getProperties().getBooleanProperty("log4j2.sslVerifyHostName", false)) {
-                    builder.withSSL(createHostNameVerifyingSSLOptions());
+                final RemoteEndpointAwareJdkSSLOptions sslOptions = createSslOptions(data.sslConfiguration);
+                if (sslOptions != null) {
+                    builder.withSSL(sslOptions);
                 } else {
                     builder.withSSL();
                 }
@@ -224,6 +260,35 @@ public class CassandraManager extends AbstractDatabaseManager {
         }
     }
 
+    /**
+     * Creates the driver SSL options for a TLS connection, or {@code null} to keep the driver defaults.
+     *
+     * <p>The provided {@link SslConfiguration} takes precedence; if it is absent, the global configuration from
+     * {@link SslConfigurationFactory} (i.e. the {@code log4j2.*} TLS system properties) is used. If neither is
+     * available, only the {@code log4j2.sslVerifyHostName} property is honored, as before.
+     */
+    static RemoteEndpointAwareJdkSSLOptions createSslOptions(final SslConfiguration sslConfiguration) {
+        SslConfiguration effectiveConfiguration =
+                sslConfiguration != null ? sslConfiguration : SslConfigurationFactory.getSslConfiguration();
+        if (effectiveConfiguration == null) {
+            if (!PropertiesUtil.getProperties().getBooleanProperty("log4j2.sslVerifyHostName", false)) {
+                return null;
+            }
+            effectiveConfiguration = SslConfiguration.createSSLConfiguration(null, null, null, true);
+        }
+        SSLContext sslContext = effectiveConfiguration.getSslContext();
+        if (sslContext == null) {
+            try {
+                sslContext = SSLContext.getDefault();
+            } catch (final NoSuchAlgorithmException e) {
+                throw new IllegalStateException("Unable to obtain the default SSL context", e);
+            }
+        }
+        return effectiveConfiguration.isVerifyHostName()
+                ? new HostNameVerifyingSSLOptions(sslContext)
+                : new SslOptions(sslContext);
+    }
+
     static HostNameVerifyingSSLOptions createHostNameVerifyingSSLOptions() {
         try {
             return new HostNameVerifyingSSLOptions(SSLContext.getDefault());
@@ -232,9 +297,15 @@ public class CassandraManager extends AbstractDatabaseManager {
         }
     }
 
-    static final class HostNameVerifyingSSLOptions extends RemoteEndpointAwareJdkSSLOptions {
-        HostNameVerifyingSSLOptions(final SSLContext sslContext) {
+    static class SslOptions extends RemoteEndpointAwareJdkSSLOptions {
+        SslOptions(final SSLContext sslContext) {
             super(sslContext, null);
+        }
+    }
+
+    static final class HostNameVerifyingSSLOptions extends SslOptions {
+        HostNameVerifyingSSLOptions(final SSLContext sslContext) {
+            super(sslContext);
         }
 
         @Override
@@ -251,6 +322,7 @@ public class CassandraManager extends AbstractDatabaseManager {
         private final InetSocketAddress[] contactPoints;
         private final ColumnMapping[] columns;
         private final boolean useTls;
+        private final SslConfiguration sslConfiguration;
         private final String clusterName;
         private final String keyspace;
         private final String table;
@@ -264,6 +336,7 @@ public class CassandraManager extends AbstractDatabaseManager {
                 final SocketAddress[] contactPoints,
                 final ColumnMapping[] columns,
                 final boolean useTls,
+                final SslConfiguration sslConfiguration,
                 final String clusterName,
                 final String keyspace,
                 final String table,
@@ -277,6 +350,7 @@ public class CassandraManager extends AbstractDatabaseManager {
             this.contactPoints = convertAndAddDefaultPorts(contactPoints);
             this.columns = columns;
             this.useTls = useTls;
+            this.sslConfiguration = sslConfiguration;
             this.clusterName = clusterName;
             this.keyspace = keyspace;
             this.table = table;
