@@ -148,4 +148,28 @@ public class CompositeConfigurationPostConfigureTest {
         assertNotNull(
                 reconfigured.getAppender(MARKER), "custom child configuration contribution was dropped on reconfigure");
     }
+
+    @Test
+    public void nestedCompositeReconfiguresItsChildren() throws Exception {
+        final LoggerContext ctx = new LoggerContext("nestedCompositeReconfigure");
+        final CompositeConfiguration nested = fileComposite(ctx);
+        final CompositeConfiguration outer = new CompositeConfiguration(Arrays.asList(nested));
+        outer.initialize();
+
+        final String changedXml = new String(XML, StandardCharsets.UTF_8)
+                .replace("name=\"from.base\" level=\"INFO\"", "name=\"from.base\" level=\"WARN\"");
+        Files.write(tempDir.resolve("configuration.xml"), changedXml.getBytes(StandardCharsets.UTF_8));
+
+        final Configuration reconfigured = outer.reconfigure();
+        assertNotNull(reconfigured, "reconfigure() returned null");
+        reconfigured.initialize();
+        assertEquals(
+                Level.WARN,
+                reconfigured.getLoggerConfig("from.base").getLevel(),
+                "nested file-backed child was not reconfigured");
+        assertEquals(
+                Level.TRACE,
+                reconfigured.getLoggerConfig("from.setup").getLevel(),
+                "nested custom child setup contribution was dropped on reconfigure");
+    }
 }
