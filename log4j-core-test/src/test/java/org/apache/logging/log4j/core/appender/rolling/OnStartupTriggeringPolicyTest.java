@@ -68,13 +68,32 @@ class OnStartupTriggeringPolicyTest {
         assertFalse(OnStartupTriggeringPolicy.isFileOlderThanStartup(1755031147900L, 1755031147600L));
     }
 
+    /**
+     * A file whose creation time is reported with whole-second resolution must not be treated as older than the JVM
+     * when it was created within the same second the JVM started.
+     *
+     * @see <a href="https://github.com/apache/logging-log4j2/issues/4552">Issue #4552</a>
+     */
+    @Test
+    void testFileWithWholeSecondCreationTimeIsNotOlderThanStartupInSameSecond() {
+        // File created at …529.6, reported with whole-second resolution as …529.000;
+        // JVM started at …529.562. Rounding the start time up to …530.000 made the file look older.
+        assertFalse(OnStartupTriggeringPolicy.isFileOlderThanStartup(1755031149000L, 1755031149562L));
+        // A file created a full second before the JVM start still rolls.
+        assertTrue(OnStartupTriggeringPolicy.isFileOlderThanStartup(1755031148000L, 1755031149562L));
+        // Sub-second precision is preserved: a file created just before the JVM start still rolls.
+        assertTrue(OnStartupTriggeringPolicy.isFileOlderThanStartup(1755031148500L, 1755031149562L));
+    }
+
     @ParameterizedTest
     @CsvSource({
         "1755031147200, 1755031147000, false",
         "1755031147600, 1755031147900, false",
         "1755031147000, 1755031147000, false",
         "1755031147200, 1755031146000, true",
-        "1755031147600, 1755031147000, true"
+        // #4552: the file time and the JVM start time fall in the same second, so with whole-second
+        // resolution the file cannot be proven older than the JVM and must not roll.
+        "1755031147600, 1755031147000, false"
     })
     void testInitializeRollsOnlyFilesOlderThanStartup(
             final long startTime, final long fileTime, final boolean expectedRollover) {
