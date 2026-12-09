@@ -652,6 +652,29 @@ public class RollingFileManager extends FileManager {
     }
 
     /**
+     * Records the file time when the file is created.
+     * <p>
+     * With {@code createOnDemand="true"} the file may not exist when this manager is created, so {@code initialTime}
+     * is {@code 0} until the first event is written. A second {@code LoggerContext} configuring an appender on the
+     * same file would otherwise see a file time of {@code 0} and roll over a file created by the running JVM.
+     * </p>
+     *
+     * @see <a href="https://github.com/apache/logging-log4j2/issues/4551">Issue #4551</a>
+     */
+    @Override
+    protected OutputStream createOutputStream() throws IOException {
+        final OutputStream outputStream = super.createOutputStream();
+        if (initialTime == 0) {
+            final String fileName = getFileName();
+            if (fileName != null) {
+                initialTime = initialFileTime(new File(fileName));
+                getPatternProcessor().setPrevFileTime(initialTime);
+            }
+        }
+        return outputStream;
+    }
+
+    /**
      * Returns the pattern processor.
      * @return The PatternProcessor.
      */
