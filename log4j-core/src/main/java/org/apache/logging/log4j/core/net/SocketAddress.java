@@ -39,14 +39,14 @@ public class SocketAddress {
      * @return a SocketAddress for {@code localhost:0}
      */
     public static SocketAddress getLoopback() {
-        return new SocketAddress(InetAddress.getLoopbackAddress(), 0);
+        return new SocketAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
     }
 
     // never null
     private final InetSocketAddress socketAddress;
 
-    private SocketAddress(final InetAddress host, final int port) {
-        this.socketAddress = new InetSocketAddress(host, port);
+    private SocketAddress(final InetSocketAddress socketAddress) {
+        this.socketAddress = socketAddress;
     }
 
     public InetSocketAddress getSocketAddress() {
@@ -74,14 +74,33 @@ public class SocketAddress {
 
         @PluginBuilderAttribute
         @ValidHost
-        private InetAddress host;
+        private String host;
+
+        private InetAddress address;
 
         @PluginBuilderAttribute
         @ValidPort
         private int port;
 
         public Builder setHost(final InetAddress host) {
+            this.address = host;
+            this.host = null;
+            return this;
+        }
+
+        /**
+         * Sets the host name or IP address.
+         * <p>
+         * A host name that cannot be resolved yet is kept unresolved instead of being rejected.
+         * </p>
+         *
+         * @param host a host name or IP address
+         * @return this builder
+         * @since 2.27.0
+         */
+        public Builder setHost(final String host) {
             this.host = host;
+            this.address = null;
             return this;
         }
 
@@ -92,7 +111,11 @@ public class SocketAddress {
 
         @Override
         public SocketAddress build() {
-            return new SocketAddress(host, port);
+            if (host == null) {
+                return new SocketAddress(new InetSocketAddress(address, port));
+            }
+            // keeps the host unresolved if it is not in DNS yet
+            return new SocketAddress(new InetSocketAddress(host, port));
         }
     }
 
