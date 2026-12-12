@@ -21,7 +21,7 @@
 
   <parent>
     <groupId>org.apache.logging.log4j</groupId>
-    <artifactId>log4j-bom</artifactId>
+    <artifactId>log4j-build</artifactId>
     <version>${revision}</version>
   </parent>
 
@@ -161,26 +161,16 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-osgi-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-layout-template-json-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jdbc</artifactId>
-        <version>${project.version}</version>
-        <type>test-jar</type>
-      </dependency>
-
-      <dependency>
-        <groupId>org.apache.logging.log4j</groupId>
-        <artifactId>log4j-layout-jackson</artifactId>
-        <version>${project.version}</version>
         <type>test-jar</type>
       </dependency>
 

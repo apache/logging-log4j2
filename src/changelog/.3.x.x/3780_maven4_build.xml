@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns="https://logging.apache.org/xml/ns"
+       xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
+       type="updated">
+  <issue id="3780" link="https://github.com/apache/logging-log4j2/issues/3780"/>
+  <description format="asciidoc">
+    Build Log4j with Maven 4 and publish `log4j-bom` as a standalone BOM.
+    Include the Pax Exam link files in the OSGi test resources.
+  </description>
+</entry>

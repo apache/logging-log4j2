@@ -23,8 +23,8 @@
        ██ ███ ██ ██   ██ ██   ██ ██  ██ ██ ██ ██  ██ ██ ██    ██
         ███ ███  ██   ██ ██   ██ ██   ████ ██ ██   ████  ██████  ██
 
-       Log4j project modules should use `log4j-parent` as their parents, not this POM!
-       This POM constitutes the BOM to be imported by applications using Log4j project modules. -->
+       This POM aggregates the reactor and provides shared build configuration.
+       Published modules inherit through the POM in `log4j-parent`. -->
 
   <modelVersion>4.1.0</modelVersion>
 
@@ -36,12 +36,12 @@
   </parent>
 
   <groupId>org.apache.logging.log4j</groupId>
-  <artifactId>log4j-bom</artifactId>
+  <artifactId>log4j-build</artifactId>
   <version>${revision}</version>
   <packaging>pom</packaging>
 
-  <name>Apache Log4j BOM</name>
-  <description>Apache Log4j Bill-of-Materials</description>
+  <name>Apache Log4j Build</name>
+  <description>Apache Log4j Reactor and Shared Build Configuration</description>
   <url>https://logging.apache.org/log4j/3.x/</url>
 
   <inceptionYear>1999</inceptionYear>
@@ -330,9 +330,8 @@
   <dependencyManagement>
     <dependencies>
 
-      <!-- List of managed dependencies (in alphabetical order) that are intended for public consumption.
-           Modules that are not used anywhere (e.g., `log4j-core-its`, `log4j-osgi-test`) should not be placed here.
-           Modules that are used only internally (e.g., `log4j-layout-template-json-test`) should be added to `dependencyManagement > dependencies` in `log4j-parent/pom.xml`. -->
+      <!-- Keep these public entries in sync with `log4j-bom/pom.xml`. The reactor uses these entries
+           through inheritance, which lets the standalone BOM stay independent of consumers in this reactor. -->
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
@@ -349,61 +348,51 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-async-logger</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-compress</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-config-jackson</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-config-properties</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-config-yaml</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-conversant</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-core</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-core-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-csv</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-docker</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
@@ -415,37 +404,31 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jctools</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jdbc</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jdbc-dbcp2</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jdbc-jndi</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jndi</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jndi-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
@@ -457,49 +440,41 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-jul</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-layout-template-json</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-mongodb</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-plugin-processor</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-plugins</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-plugins-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-script</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-kit</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
@@ -517,7 +492,6 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-spring-cloud-config-client</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
@@ -959,6 +933,7 @@
 
     <!-- the parent POM must come first: -->
     <subproject>log4j-parent</subproject>
+    <subproject>log4j-bom</subproject>
 
     <!-- Last comes the rest of the modules in alphabetical order.
          Note that modules here must have a corresponding entry in `dependencyManagement > dependencies` block below! -->
