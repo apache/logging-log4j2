@@ -157,6 +157,10 @@
         <filtering>true</filtering>
         <directory>src/test/resources</directory>
       </testResource>
+      <testResource>
+        <!-- Include the link files that Pax Exam generates. -->
+        <directory>${project.build.directory}/pax-exam-links</directory>
+      </testResource>
     </testResources>
 
     <plugins>
