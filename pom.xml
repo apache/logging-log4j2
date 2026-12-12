@@ -15,7 +15,7 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" child.project.url.inherit.append.path="false" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" child.project.url.inherit.append.path="false" xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/maven-4.1.0.xsd">
 
   <!-- ██     ██  █████  ██████  ███    ██ ██ ███    ██  ██████  ██
        ██     ██ ██   ██ ██   ██ ████   ██ ██ ████   ██ ██       ██
@@ -26,7 +26,7 @@
        Log4j project modules should use `log4j-parent` as their parents, not this POM!
        This POM constitutes the BOM to be imported by applications using Log4j project modules. -->
 
-  <modelVersion>4.0.0</modelVersion>
+  <modelVersion>4.1.0</modelVersion>
 
   <parent>
     <groupId>org.apache.logging</groupId>
@@ -224,45 +224,6 @@
     </mailingList>
 
   </mailingLists>
-
-  <modules>
-
-    <!-- the parent POM must come first: -->
-    <module>log4j-parent</module>
-
-    <!-- Last comes the rest of the modules in alphabetical order.
-         Note that modules here must have a corresponding entry in `dependencyManagement > dependencies` block below! -->
-    <module>log4j-async-logger</module>
-    <module>log4j-compress</module>
-    <module>log4j-config-jackson</module>
-    <module>log4j-config-properties</module>
-    <module>log4j-config-yaml</module>
-    <module>log4j-conversant</module>
-    <module>log4j-core</module>
-    <module>log4j-core-test</module>
-    <module>log4j-csv</module>
-    <module>log4j-docker</module>
-    <module>log4j-gc-test</module>
-    <module>log4j-jctools</module>
-    <module>log4j-jdbc</module>
-    <module>log4j-jdbc-dbcp2</module>
-    <module>log4j-jdbc-jndi</module>
-    <module>log4j-jndi</module>
-    <module>log4j-jndi-test</module>
-    <module>log4j-jul</module>
-    <module>log4j-kit</module>
-    <module>log4j-layout-template-json</module>
-    <module>log4j-layout-template-json-test</module>
-    <module>log4j-mongodb</module>
-    <module>log4j-osgi-test</module>
-    <module>log4j-perf-test</module>
-    <module>log4j-plugin-processor</module>
-    <module>log4j-plugins</module>
-    <module>log4j-plugins-test</module>
-    <module>log4j-script</module>
-    <module>log4j-spring-cloud-config-client</module>
-
-  </modules>
 
   <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
     <connection>scm:git:https://github.com/apache/logging-log4j2.git</connection>
@@ -993,5 +954,44 @@
     </profile>
 
   </profiles>
+
+  <subprojects>
+
+    <!-- the parent POM must come first: -->
+    <subproject>log4j-parent</subproject>
+
+    <!-- Last comes the rest of the modules in alphabetical order.
+         Note that modules here must have a corresponding entry in `dependencyManagement > dependencies` block below! -->
+    <subproject>log4j-async-logger</subproject>
+    <subproject>log4j-compress</subproject>
+    <subproject>log4j-config-jackson</subproject>
+    <subproject>log4j-config-properties</subproject>
+    <subproject>log4j-config-yaml</subproject>
+    <subproject>log4j-conversant</subproject>
+    <subproject>log4j-core</subproject>
+    <subproject>log4j-core-test</subproject>
+    <subproject>log4j-csv</subproject>
+    <subproject>log4j-docker</subproject>
+    <subproject>log4j-gc-test</subproject>
+    <subproject>log4j-jctools</subproject>
+    <subproject>log4j-jdbc</subproject>
+    <subproject>log4j-jdbc-dbcp2</subproject>
+    <subproject>log4j-jdbc-jndi</subproject>
+    <subproject>log4j-jndi</subproject>
+    <subproject>log4j-jndi-test</subproject>
+    <subproject>log4j-jul</subproject>
+    <subproject>log4j-kit</subproject>
+    <subproject>log4j-layout-template-json</subproject>
+    <subproject>log4j-layout-template-json-test</subproject>
+    <subproject>log4j-mongodb</subproject>
+    <subproject>log4j-osgi-test</subproject>
+    <subproject>log4j-perf-test</subproject>
+    <subproject>log4j-plugin-processor</subproject>
+    <subproject>log4j-plugins</subproject>
+    <subproject>log4j-plugins-test</subproject>
+    <subproject>log4j-script</subproject>
+    <subproject>log4j-spring-cloud-config-client</subproject>
+
+  </subprojects>
 
 </project>
