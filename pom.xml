@@ -676,6 +676,7 @@
               <notimestamp>true</notimestamp>
               <skip>${maven.javadoc.skip}</skip>
               <legacyMode>true</legacyMode>
+              <outputDirectory>${project.build.directory}/site</outputDirectory>
               <bottom><![CDATA[<p align="center">
               Copyright &copy; {inceptionYear}-{currentYear} {organizationName}.
               All Rights Reserved.<br/>
