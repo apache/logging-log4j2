@@ -689,6 +689,8 @@
               <notimestamp>true</notimestamp>
               <skip>${maven.javadoc.skip}</skip>
               <legacyMode>true</legacyMode>
+              <outputDirectory>${project.build.directory}/site</outputDirectory>
+              <detectOfflineLinks>false</detectOfflineLinks>
               <bottom><![CDATA[<p align="center">
               Copyright &copy; {inceptionYear}-{currentYear} {organizationName}.
               All Rights Reserved.<br/>
@@ -699,11 +701,11 @@
               <offlineLinks>
                 <link>
                   <url>https://logging.apache.org/log4j/2.x/javadoc/log4j-api</url>
-                  <location>${maven.multiModuleProjectDirectory}/log4j-api/target/reports/apidocs/</location>
+                  <location>${maven.multiModuleProjectDirectory}/log4j-api/target/site/apidocs/</location>
                 </link>
                 <link>
                   <url>https://logging.apache.org/log4j/2.x/javadoc/log4j-core</url>
-                  <location>${maven.multiModuleProjectDirectory}/log4j-core/target/reports/apidocs/</location>
+                  <location>${maven.multiModuleProjectDirectory}/log4j-core/target/site/apidocs/</location>
                 </link>
               </offlineLinks>
             </configuration>
@@ -840,7 +842,7 @@
               <outputDirectory>${maven.multiModuleProjectDirectory}/target/site/javadoc/${project.artifactId}</outputDirectory>
               <resources>
                 <resource>
-                  <directory>${project.build.directory}/reports/apidocs</directory>
+                  <directory>${project.build.directory}/site/apidocs</directory>
                 </resource>
               </resources>
             </configuration>
