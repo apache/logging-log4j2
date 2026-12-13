@@ -6,7 +6,8 @@
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
     <issue id="4569" link="https://github.com/apache/logging-log4j2/issues/4569"/>
+    <issue id="4571" link="https://github.com/apache/logging-log4j2/pull/4571"/>
     <description format="asciidoc">
-        Fix Log4j 1 bridge `resetConfiguration()` stopping the logger context, which left loggers obtained before the reset at `OFF` even after a later reconfiguration
+        Fix Log4j 1 `resetConfiguration()` stopping the logger context.
     </description>
 </entry>
