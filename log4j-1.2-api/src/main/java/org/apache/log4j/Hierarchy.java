@@ -412,20 +412,24 @@ public class Hierarchy implements LoggerRepository, RendererSupport, ThrowableRe
     void resetConfiguration(final LoggerContext loggerContext) {
         getLoggersMap(loggerContext).clear();
 
-        getRootLogger().setLevel(Level.DEBUG);
         root.setResourceBundle(null);
         setThreshold(Level.ALL);
 
         // the synchronization is needed to prevent JDK 1.2.x hashtable
         // surprises
         synchronized (ht) {
-            shutdown(); // nested locks are OK
+            // Replace the current configuration with the reset defaults (root logger at DEBUG, no
+            // appenders, no per-logger levels) instead of shutting the context down. Closing the
+            // context removes it from the context factory and leaves loggers obtained before the
+            // reset pointing at a stopped context, so they stay at OFF and deliver nothing even
+            // after a later reconfiguration creates a new context.
+            if (LogManager.isLog4jCorePresent()) {
+                ContextUtil.resetConfiguration(loggerContext);
+            }
 
             final Enumeration cats = getCurrentLoggers();
             while (cats.hasMoreElements()) {
                 final Logger c = (Logger) cats.nextElement();
-                c.setLevel(null);
-                c.setAdditivity(true);
                 c.setResourceBundle(null);
             }
         }
