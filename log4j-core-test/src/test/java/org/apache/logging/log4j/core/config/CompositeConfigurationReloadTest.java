@@ -19,14 +19,18 @@ package org.apache.logging.log4j.core.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.config.composite.CompositeConfiguration;
+import org.apache.logging.log4j.core.config.xml.XmlConfiguration;
 import org.apache.logging.log4j.core.config.xml.XmlConfigurationFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +109,58 @@ class CompositeConfigurationReloadTest {
         }
     }
 
+    @Test
+    void prefersFactoryWhenItRecreatesTheSameConfigurationType() throws Exception {
+        final ExampleConfigurationFactory exampleFactory = new ExampleConfigurationFactory();
+        ConfigurationFactory.setConfigurationFactory(exampleFactory);
+        final Path source = writeConfiguration("example", Level.INFO);
+        try (LoggerContext context = new LoggerContext("compositeReloadFactoryType")) {
+            final ExampleConfiguration child = exampleFactory.createExampleConfiguration(context, source);
+            final CompositeConfiguration original = new CompositeConfiguration(Arrays.asList(child));
+            writeConfiguration("example", Level.WARN);
+
+            final Configuration reconfigured = original.reconfigure();
+            try {
+                assertNotSame(original, reconfigured);
+                assertTrue(reconfigured.toString().contains("ExampleConfiguration"));
+                assertEquals(2, exampleFactory.exampleConfigurationCount.get());
+                assertEquals(0, exampleFactory.childReconfigureCount.get());
+            } finally {
+                if (reconfigured != null) {
+                    reconfigured.stop();
+                }
+                child.stop();
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false", "true"})
+    void fallsBackToChildWhenFactoryReturnsNullOrAnotherType(final boolean returnNull) throws Exception {
+        final ExampleConfigurationFactory exampleFactory = new ExampleConfigurationFactory();
+        ConfigurationFactory.setConfigurationFactory(exampleFactory);
+        final Path source = writeConfiguration("example", Level.INFO);
+        try (LoggerContext context = new LoggerContext("compositeReloadChildFallback")) {
+            final ExampleConfiguration child = exampleFactory.createExampleConfiguration(context, source);
+            final CompositeConfiguration original = new CompositeConfiguration(Arrays.asList(child));
+            exampleFactory.useExampleConfiguration = false;
+            exampleFactory.returnNull = returnNull;
+            writeConfiguration("example", Level.DEBUG);
+
+            final Configuration reconfigured = original.reconfigure();
+            try {
+                assertNotSame(original, reconfigured);
+                assertEquals(1, exampleFactory.childReconfigureCount.get());
+                assertTrue(reconfigured.toString().contains("ExampleConfiguration"));
+            } finally {
+                if (reconfigured != null) {
+                    reconfigured.stop();
+                }
+                child.stop();
+            }
+        }
+    }
+
     private static void assertLevels(final LoggerContext context, final Level first, final Level second) {
         final Configuration configuration = context.getConfiguration();
         assertEquals(first, configuration.getLoggerConfig("first").getLevel());
@@ -123,5 +179,65 @@ class CompositeConfigurationReloadTest {
                 + level + "\"/><Root level=\"ERROR\"/></Loggers></Configuration>";
         Files.write(path, xml.getBytes(StandardCharsets.UTF_8));
         return path;
+    }
+
+    private static final class ExampleConfigurationFactory extends XmlConfigurationFactory {
+
+        private final AtomicInteger exampleConfigurationCount = new AtomicInteger();
+        private final AtomicInteger childReconfigureCount = new AtomicInteger();
+        private boolean useExampleConfiguration = true;
+        private boolean returnNull;
+
+        @Override
+        public Configuration getConfiguration(final LoggerContext loggerContext, final ConfigurationSource source) {
+            if (returnNull) {
+                try {
+                    source.getInputStream().close();
+                } catch (final IOException ignored) {
+                    // This test factory declines the source; it still owns the stream opened for it.
+                }
+                return null;
+            }
+            if (useExampleConfiguration) {
+                exampleConfigurationCount.incrementAndGet();
+                return new ExampleConfiguration(loggerContext, source, childReconfigureCount);
+            }
+            return super.getConfiguration(loggerContext, source);
+        }
+
+        private ExampleConfiguration createExampleConfiguration(final LoggerContext context, final Path source)
+                throws IOException {
+            final Configuration configuration = getConfiguration(context, "example", source.toUri());
+            return (ExampleConfiguration) configuration;
+        }
+    }
+
+    private static final class ExampleConfiguration extends XmlConfiguration {
+
+        private final AtomicInteger reconfigureCount;
+
+        private ExampleConfiguration(
+                final LoggerContext loggerContext,
+                final ConfigurationSource source,
+                final AtomicInteger reconfigureCount) {
+            super(loggerContext, source);
+            this.reconfigureCount = reconfigureCount;
+        }
+
+        @Override
+        public Configuration reconfigure() {
+            reconfigureCount.incrementAndGet();
+            try {
+                final ConfigurationSource source = getConfigurationSource().resetInputStream();
+                return source == null ? null : new ExampleConfiguration(getLoggerContext(), source, reconfigureCount);
+            } catch (final IOException ex) {
+                return null;
+            }
+        }
+
+        @Override
+        public String toString() {
+            return "ExampleConfiguration";
+        }
     }
 }
