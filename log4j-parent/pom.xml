@@ -15,11 +15,11 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
+<project xmlns="http://maven.apache.org/POM/4.1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/xsd/maven-4.1.0.xsd">
+  <modelVersion>4.1.0</modelVersion>
   <parent>
     <groupId>org.apache.logging.log4j</groupId>
-    <artifactId>log4j-bom</artifactId>
+    <artifactId>log4j-build</artifactId>
     <version>${revision}</version>
   </parent>
 
@@ -168,13 +168,11 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-fuzz-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-layout-template-json-test</artifactId>
-        <version>${project.version}</version>
       </dependency>
 
       <!-- END: Modules that are consumed only internally -->
@@ -1085,6 +1083,78 @@
   </build>
 
   <profiles>
+
+    <!-- Gradlex 1.2 adds its marker to project.file. Give it the Maven 4 consumer POM during publication. -->
+    <profile>
+      <id>gradle-metadata-consumer-pom</id>
+      <activation>
+        <property>
+          <name>log4j.gmm.consumerPom</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.gmavenplus</groupId>
+            <artifactId>gmavenplus-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>select-gradle-consumer-pom</id>
+                <goals>
+                  <goal>execute</goal>
+                </goals>
+                <phase>after:package[10]</phase>
+                <configuration>
+                  <includeClasspath>PLUGIN_ONLY</includeClasspath>
+                  <scripts>
+                    <script><![CDATA[
+                      if (project.packaging != 'pom' && project.artifact.file?.isFile()) {
+                          def consumerPom = project.attachedArtifacts.find { it.type == 'pom' && it.classifier == 'consumer' }
+                          if (consumerPom == null) {
+                              throw new IllegalStateException("Maven did not generate a consumer POM for ${project.id}.")
+                          }
+                          project.setContextValue('log4j.gmm.buildPom', project.file)
+                          project.setPomFile(consumerPom.file)
+                      }
+                    ]]></script>
+                  </scripts>
+                </configuration>
+              </execution>
+              <execution>
+                <id>restore-build-pom-after-gradle-metadata</id>
+                <goals>
+                  <goal>execute</goal>
+                </goals>
+                <phase>after:package[30]</phase>
+                <configuration>
+                  <includeClasspath>PLUGIN_ONLY</includeClasspath>
+                  <scripts>
+                    <script><![CDATA[
+                      def buildPom = project.getContextValue('log4j.gmm.buildPom')
+                      if (buildPom != null) {
+                          project.setPomFile(buildPom)
+                          project.setContextValue('log4j.gmm.buildPom', null)
+                      }
+                    ]]></script>
+                  </scripts>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.gradlex</groupId>
+            <artifactId>gradle-module-metadata-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>default</id>
+                <phase>after:package[20]</phase>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
 
     <!-- `java8-tests` profile to force using Java 8 while running tests -->
     <profile>
