@@ -475,8 +475,9 @@ public class RollingFileManager extends FileManager {
 
     @Override
     protected synchronized void writeToDestination(final byte[] bytes, final int offset, final int length) {
-        size += length;
+        final boolean reopening = !hasOutputStream() && fileName != null;
         super.writeToDestination(bytes, offset, length);
+        size = reopening ? new File(fileName).length() : size + length;
     }
 
     public boolean isRenameEmptyFiles() {
@@ -624,6 +625,7 @@ public class RollingFileManager extends FileManager {
                     initialTime = System.currentTimeMillis();
                     createFileAfterRollover();
                 } catch (final IOException e) {
+                    setOutputStream(null);
                     logError("Failed to create file after rollover", e);
                 }
             }
