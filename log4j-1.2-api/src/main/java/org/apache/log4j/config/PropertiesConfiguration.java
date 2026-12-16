@@ -30,7 +30,6 @@ import java.util.StringTokenizer;
 import java.util.TreeMap;
 import org.apache.log4j.Appender;
 import org.apache.log4j.Layout;
-import org.apache.log4j.LogManager;
 import org.apache.log4j.PatternLayout;
 import org.apache.log4j.bridge.AppenderAdapter;
 import org.apache.log4j.bridge.FilterAdapter;
@@ -63,11 +62,6 @@ public class PropertiesConfiguration extends Log4j1Configuration {
     private static final String LOGGER_REF = "logger-ref";
     private static final String ROOT_REF = "root-ref";
     private static final String APPENDER_REF_TAG = "appender-ref";
-
-    /**
-     * If property set to true, then hierarchy will be reset before configuration.
-     */
-    private static final String RESET_KEY = "log4j.reset";
 
     public static final String THRESHOLD_KEY = "log4j.threshold";
     public static final String DEBUG_KEY = "log4j.debug";
@@ -149,7 +143,7 @@ public class PropertiesConfiguration extends Log4j1Configuration {
 
     /**
      * Reads a configuration from a file. <b>The existing configuration is not cleared nor reset.</b> If you require a
-     * different behavior, then call {@link LogManager#resetConfiguration resetConfiguration} method before calling
+     * different behavior, then call {@link org.apache.log4j.LogManager#resetConfiguration resetConfiguration} method before calling
      * <code>doConfigure</code>.
      * <p>
      * The configuration file consists of statements in the format <code>key=value</code>. The syntax of different
@@ -315,12 +309,6 @@ public class PropertiesConfiguration extends Log4j1Configuration {
 
         final StatusConfiguration statusConfig = new StatusConfiguration().withStatus(status);
         statusConfig.initialize();
-
-        // if log4j.reset=true then reset hierarchy
-        final String reset = properties.getProperty(RESET_KEY);
-        if (reset != null && OptionConverter.toBoolean(reset, false)) {
-            LogManager.resetConfiguration();
-        }
 
         final String threshold = OptionConverter.findAndSubst(THRESHOLD_KEY, properties);
         if (threshold != null) {
