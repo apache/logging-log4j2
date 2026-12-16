@@ -320,6 +320,14 @@ public class OutputStreamManager extends AbstractManager implements ByteBufferDe
         } catch (final IOException ex) {
             logError("Unable to close stream", ex);
             return false;
+        } finally {
+            // Clear the reference to the closed stream, so that a subsequent write
+            // lazily creates a new stream instead of writing to the closed one.
+            // This allows a RollingFileManager to recover when reopening the active
+            // file after a rollover fails transiently.
+            if (outputStream == stream) {
+                outputStream = null;
+            }
         }
         return true;
     }
