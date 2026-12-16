@@ -17,6 +17,8 @@ Licensed to the Apache Software Foundation (ASF) under one or more
 = Log4j Spring Boot Support
 
 This module provides enhanced support for Spring Boot beyond what Spring Boot itself provides.
+This module is intended for use with Spring Boot 2.x only.
+Spring Boot 3 and later provide the Spring lookup, Spring Profile arbiter, and Spring `Environment` property source themselves.
 
 == Overview
 
