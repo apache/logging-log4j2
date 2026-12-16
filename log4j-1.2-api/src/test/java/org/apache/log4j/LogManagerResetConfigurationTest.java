@@ -145,6 +145,16 @@ class LogManagerResetConfigurationTest {
     }
 
     @Test
+    void reset_reloads_the_log4j2_configuration_without_compatibility() {
+        final LoggerContext context = currentContext();
+
+        LogManager.resetConfiguration();
+
+        assertThat(context.getState()).isEqualTo(LifeCycle.State.STARTED);
+        assertThat(context.getConfiguration().getAppenders()).isNotEmpty();
+    }
+
+    @Test
     @SetTestProperty(key = "log4j1.compatibility", value = "true")
     void reset_stops_a_configured_file_appender_and_releases_its_file(@TempDir final Path directory)
             throws IOException {
