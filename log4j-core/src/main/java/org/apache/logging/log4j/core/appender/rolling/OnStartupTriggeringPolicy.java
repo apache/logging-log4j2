@@ -96,7 +96,8 @@ public class OnStartupTriggeringPolicy extends AbstractTriggeringPolicy {
     }
 
     static boolean isFileOlderThanStartup(final long fileTime, final long startupTime) {
-        return RollingFileManager.alignMillisToSecond(fileTime) < RollingFileManager.alignMillisToSecond(startupTime);
+        // A whole-second creation timestamp cannot tell us when within that second the file was created.
+        return Math.floorDiv(fileTime, 1000L) < Math.floorDiv(startupTime, 1000L);
     }
 
     /**
