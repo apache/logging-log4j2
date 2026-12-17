@@ -187,7 +187,8 @@ Setting this to `false` disables this behavior and allows you to exclude excepti
 |Type |`String`
 |===
 
-The optional header to include at the top of each log file
+The optional header to include at the top of each log file.
+include::partial$manual/runtime-property-substitution.adoc[tag=global]
 
 [#plugin-attr-footer]
 ==== `footer`
@@ -197,7 +198,8 @@ The optional header to include at the top of each log file
 |Type |`String`
 |===
 
-The optional footer to include at the bottom of each log file
+The optional footer to include at the bottom of each log file.
+include::partial$manual/runtime-property-substitution.adoc[tag=global]
 
 [#plugin-attr-disableAnsi]
 ==== `disableAnsi`
@@ -243,6 +245,11 @@ It supports following attributes:
 
 Pattern Layout can be configured with a link:../javadoc/log4j-core/org/apache/logging/log4j/core/layout/PatternSelector.html[`PatternSelector`] to allow it to choose a pattern to use based on attributes of the log event or other factors.
 A `PatternSelector` will normally be configured with a `defaultPattern` attribute, which is used when other criteria don't match, and a set of link:../javadoc/log4j-core/org/apache/logging/log4j/core/layout/PatternMatch.html[`PatternMatch`] elements that identify the various patterns that can be selected.
+
+The `pattern` attribute of a `PatternMatch` element supports
+xref:manual/configuration.adoc#lazy-property-substitution[runtime property substitution]
+using the
+xref:manual/lookups.adoc#event-context[current event as context].
 
 Predefined ``PatternSelector``s are as follows:
 
