@@ -35,6 +35,9 @@ import org.apache.logging.log4j.core.appender.rolling.action.Action;
 import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.CompressActionFactory;
 import org.apache.logging.log4j.core.appender.rolling.action.CompressActionFactoryProvider;
+import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
+import org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction;
+import org.apache.logging.log4j.core.lookup.StrMatcher;
 import org.apache.logging.log4j.core.lookup.StrSubstitutor;
 import org.apache.logging.log4j.core.pattern.NotANumber;
 import org.apache.logging.log4j.status.StatusLogger;
@@ -84,6 +87,22 @@ public abstract class AbstractRolloverStrategy implements RolloverStrategy {
 
     public StrSubstitutor getStrSubstitutor() {
         return strSubstitutor;
+    }
+
+    Action createPosixAttributeViewAction(final String resolvedFileName, final RollingFileManager manager) {
+        // The file name is already resolved and must be used as it is, without a second substitution.
+        final StrSubstitutor literalSubstitutor = new StrSubstitutor();
+        literalSubstitutor.setVariablePrefixMatcher(StrMatcher.noneMatcher());
+        return PosixViewAttributeAction.newBuilder()
+                .setBasePath(resolvedFileName)
+                .setFollowLinks(false)
+                .setMaxDepth(1)
+                .setPathConditions(PathCondition.EMPTY_ARRAY)
+                .setSubst(literalSubstitutor)
+                .setFilePermissions(manager.getFilePermissions())
+                .setFileOwner(manager.getFileOwner())
+                .setFileGroup(manager.getFileGroup())
+                .build();
     }
 
     protected Action merge(final Action compressAction, final List<Action> custom, final boolean stopOnError) {

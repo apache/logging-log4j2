@@ -31,8 +31,6 @@ import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.CompressActionFactory;
 import org.apache.logging.log4j.core.appender.rolling.action.CompressActionFactoryProvider;
 import org.apache.logging.log4j.core.appender.rolling.action.FileRenameAction;
-import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
-import org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.plugins.PluginConfiguration;
 import org.apache.logging.log4j.core.lookup.StrSubstitutor;
@@ -345,19 +343,7 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
         }
 
         if (compressAction != null && manager.isAttributeViewEnabled()) {
-            // Propagate POSIX attribute view to compressed file
-            // @formatter:off
-            final Action posixAttributeViewAction = PosixViewAttributeAction.newBuilder()
-                    .setBasePath(compressedName)
-                    .setFollowLinks(false)
-                    .setMaxDepth(1)
-                    .setPathConditions(PathCondition.EMPTY_ARRAY)
-                    .setSubst(getStrSubstitutor())
-                    .setFilePermissions(manager.getFilePermissions())
-                    .setFileOwner(manager.getFileOwner())
-                    .setFileGroup(manager.getFileGroup())
-                    .build();
-            // @formatter:on
+            final Action posixAttributeViewAction = createPosixAttributeViewAction(compressedName, manager);
             compressAction = new CompositeAction(Arrays.asList(compressAction, posixAttributeViewAction), false);
         }
 
