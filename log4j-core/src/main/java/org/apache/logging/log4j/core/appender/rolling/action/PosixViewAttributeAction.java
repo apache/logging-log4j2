@@ -70,10 +70,11 @@ public class PosixViewAttributeAction extends AbstractPathAction {
             final int maxDepth,
             final PathCondition[] pathConditions,
             final StrSubstitutor subst,
+            final boolean resolveLookupsInBasePath,
             final Set<PosixFilePermission> filePermissions,
             final String fileOwner,
             final String fileGroup) {
-        super(basePath, followSymbolicLinks, maxDepth, pathConditions, subst);
+        super(basePath, followSymbolicLinks, maxDepth, pathConditions, subst, resolveLookupsInBasePath);
         this.filePermissions = filePermissions;
         this.fileOwner = fileOwner;
         this.fileGroup = fileGroup;
@@ -93,6 +94,8 @@ public class PosixViewAttributeAction extends AbstractPathAction {
         private Configuration configuration;
 
         private StrSubstitutor subst;
+
+        private boolean resolveLookupsInBasePath = true;
 
         @PluginBuilderAttribute
         @Required(message = "No base path provided")
@@ -147,6 +150,7 @@ public class PosixViewAttributeAction extends AbstractPathAction {
                     maxDepth,
                     pathConditions,
                     subst != null ? subst : configuration.getStrSubstitutor(),
+                    resolveLookupsInBasePath,
                     filePermissions != null
                             ? filePermissions
                             : filePermissionsString != null
@@ -177,6 +181,20 @@ public class PosixViewAttributeAction extends AbstractPathAction {
          */
         public Builder setSubst(final StrSubstitutor subst) {
             this.subst = subst;
+            return this;
+        }
+
+        /**
+         * Define whether lookups in the base path should be resolved before it is used. Set this to {@code false}
+         * when the base path has already been resolved, so that a resolved name containing a lookup-like sequence
+         * (for example {@code ${...}}) is used as-is instead of being substituted again.
+         *
+         * @param resolveLookupsInBasePath whether to resolve lookups in the base path
+         * @return This builder
+         * @since 2.27.0
+         */
+        public Builder setResolveLookupsInBasePath(final boolean resolveLookupsInBasePath) {
+            this.resolveLookupsInBasePath = resolveLookupsInBasePath;
             return this;
         }
 

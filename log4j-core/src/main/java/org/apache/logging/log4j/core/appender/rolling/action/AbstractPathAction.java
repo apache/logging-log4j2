@@ -41,6 +41,7 @@ public abstract class AbstractPathAction extends AbstractAction {
     private final int maxDepth;
     private final List<PathCondition> pathConditions;
     private final StrSubstitutor subst;
+    private final boolean resolveLookupsInBasePath;
 
     /**
      * Creates a new AbstractPathAction that starts scanning for files to process from the specified base path.
@@ -59,6 +60,31 @@ public abstract class AbstractPathAction extends AbstractAction {
             final int maxDepth,
             final PathCondition[] pathFilters,
             final StrSubstitutor subst) {
+        this(basePath, followSymbolicLinks, maxDepth, pathFilters, subst, true);
+    }
+
+    /**
+     * Creates a new AbstractPathAction that starts scanning for files to process from the specified base path.
+     *
+     * @param basePath base path from where to start scanning for files to process.
+     * @param followSymbolicLinks whether to follow symbolic links. Default is false.
+     * @param maxDepth The maxDepth parameter is the maximum number of levels of directories to visit. A value of 0
+     *            means that only the starting file is visited, unless denied by the security manager. A value of
+     *            MAX_VALUE may be used to indicate that all levels should be visited.
+     * @param pathFilters an array of path filters (if more than one, they all need to accept a path before it is
+     *            processed).
+     * @param resolveLookupsInBasePath whether lookups in the base path should be resolved before it is used. Set this
+     *            to {@code false} when the base path has already been resolved, so that a resolved name containing a
+     *            lookup-like sequence (for example {@code ${...}}) is used as-is instead of being substituted again.
+     * @since 2.27.0
+     */
+    protected AbstractPathAction(
+            final String basePath,
+            final boolean followSymbolicLinks,
+            final int maxDepth,
+            final PathCondition[] pathFilters,
+            final StrSubstitutor subst,
+            final boolean resolveLookupsInBasePath) {
         this.basePathString = basePath;
         this.options = followSymbolicLinks
                 ? EnumSet.of(FileVisitOption.FOLLOW_LINKS)
@@ -66,6 +92,7 @@ public abstract class AbstractPathAction extends AbstractAction {
         this.maxDepth = maxDepth;
         this.pathConditions = Arrays.asList(Arrays.copyOf(pathFilters, pathFilters.length));
         this.subst = subst;
+        this.resolveLookupsInBasePath = resolveLookupsInBasePath;
     }
 
     @Override
@@ -110,7 +137,7 @@ public abstract class AbstractPathAction extends AbstractAction {
             value = "PATH_TRAVERSAL_IN",
             justification = "The name of the accessed files is based on a configuration value.")
     public Path getBasePath() {
-        return Paths.get(subst.replace(getBasePathString()));
+        return Paths.get(resolveLookupsInBasePath ? subst.replace(getBasePathString()) : getBasePathString());
     }
 
     /**
