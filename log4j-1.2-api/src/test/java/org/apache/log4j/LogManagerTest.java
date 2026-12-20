@@ -16,12 +16,16 @@
  */
 package org.apache.log4j;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Properties;
 import java.util.stream.Collectors;
+import org.apache.logging.log4j.test.junit.SetTestProperty;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,5 +50,28 @@ class LogManagerTest {
         assertTrue(names.contains(SIMPLE_NAME));
         assertTrue(names.contains(SIMPLE_NAME + ".foo"));
         assertTrue(names.contains(SIMPLE_NAME + ".foo.bar"));
+    }
+
+    /**
+     * A logger obtained before {@link LogManager#resetConfiguration()} must keep working after
+     * the reset and after a later reconfiguration, instead of being left on a stopped context
+     * at {@code OFF}.
+     */
+    @Test
+    @SetTestProperty(key = "log4j1.compatibility", value = "true")
+    void testResetConfigurationKeepsExistingLoggersUsable() {
+        final Logger early = Logger.getLogger(SIMPLE_NAME + ".early");
+        LogManager.resetConfiguration();
+        assertTrue(early.isDebugEnabled(), "logger obtained before reset should be at the reset root level");
+
+        final Properties properties = new Properties();
+        properties.setProperty("log4j.rootLogger", "DEBUG, A");
+        properties.setProperty("log4j.appender.A", "org.apache.log4j.ConsoleAppender");
+        properties.setProperty("log4j.appender.A.layout", "org.apache.log4j.SimpleLayout");
+        PropertyConfigurator.configure(properties);
+
+        assertTrue(early.isDebugEnabled(), "logger obtained before reset should pick up the new configuration");
+        assertEquals(Level.DEBUG, early.getEffectiveLevel());
+        assertNotNull(Logger.getRootLogger().getAppender("A"));
     }
 }

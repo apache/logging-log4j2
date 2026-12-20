@@ -412,22 +412,11 @@ public class Hierarchy implements LoggerRepository, RendererSupport, ThrowableRe
     void resetConfiguration(final LoggerContext loggerContext) {
         getLoggersMap(loggerContext).clear();
 
-        getRootLogger().setLevel(Level.DEBUG);
         root.setResourceBundle(null);
         setThreshold(Level.ALL);
 
-        // the synchronization is needed to prevent JDK 1.2.x hashtable
-        // surprises
-        synchronized (ht) {
-            shutdown(); // nested locks are OK
-
-            final Enumeration cats = getCurrentLoggers();
-            while (cats.hasMoreElements()) {
-                final Logger c = (Logger) cats.nextElement();
-                c.setLevel(null);
-                c.setAdditivity(true);
-                c.setResourceBundle(null);
-            }
+        if (LogManager.isLog4jCorePresent()) {
+            ContextUtil.resetConfiguration(loggerContext);
         }
         rendererMap.clear();
         throwableRenderer = null;
