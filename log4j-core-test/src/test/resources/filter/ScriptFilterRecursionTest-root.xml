@@ -27,8 +27,11 @@
     <Root level="INFO">
       <AppenderRef ref="List"/>
       <ScriptFilter onMatch="NEUTRAL" onMismatch="NEUTRAL">
+        <!-- An explicit class loader avoids caller lookup, which needs the multi-release `log4j-api` JAR -->
         <Script name="LoggingFilter" language="groovy"><![CDATA[
-          org.apache.logging.log4j.LogManager.getLogger("script").info("from script")
+          org.apache.logging.log4j.LogManager.getContext(getClass().classLoader, false)
+              .getLogger("script")
+              .info("from script")
           true
         ]]></Script>
       </ScriptFilter>
