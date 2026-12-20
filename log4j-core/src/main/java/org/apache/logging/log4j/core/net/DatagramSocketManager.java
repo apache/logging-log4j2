@@ -116,15 +116,14 @@ public class DatagramSocketManager extends AbstractSocketManager {
 
         @Override
         public DatagramSocketManager createManager(final String name, final FactoryData data) {
-            InetAddress inetAddress;
+            final OutputStream os =
+                    new DatagramOutputStream(data.host, data.port, data.layout.getHeader(), data.layout.getFooter());
+            InetAddress inetAddress = null;
             try {
                 inetAddress = InetAddress.getByName(data.host);
             } catch (final UnknownHostException ex) {
-                LOGGER.error("Could not find address of " + data.host, ex);
-                return null;
+                LOGGER.debug("Could not find address of {} yet", data.host);
             }
-            final OutputStream os =
-                    new DatagramOutputStream(data.host, data.port, data.layout.getHeader(), data.layout.getFooter());
             return new DatagramSocketManager(name, os, inetAddress, data.host, data.port, data.layout, data.bufferSize);
         }
     }

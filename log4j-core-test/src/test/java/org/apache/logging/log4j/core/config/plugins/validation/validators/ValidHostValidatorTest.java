@@ -68,6 +68,42 @@ class ValidHostValidatorTest {
         assertTrue(hostAndPort.isValid());
     }
 
+    @Test
+    void testUnresolvableHostName() {
+        node.getAttributes().put("host", "loghost.invalid");
+        node.getAttributes().put("port", "1");
+        assertNotNull(buildPlugin(), "a host that is not in DNS yet must be accepted");
+    }
+
+    @Test
+    void testMalformedHostName() {
+        node.getAttributes().put("host", "not a host");
+        node.getAttributes().put("port", "1");
+        assertNull(buildPlugin());
+    }
+
+    @Test
+    void testTooLongHostName() {
+        final String label = new String(new char[63]).replace('\0', 'a');
+        node.getAttributes().put("host", label + "." + label + "." + label + "." + label);
+        node.getAttributes().put("port", "1");
+        assertNull(buildPlugin());
+    }
+
+    @Test
+    void testUnresolvableHostNameWithTrailingDot() {
+        node.getAttributes().put("host", "loghost.invalid.");
+        node.getAttributes().put("port", "1");
+        assertNotNull(buildPlugin());
+    }
+
+    @Test
+    void testRootOnlyHostName() {
+        node.getAttributes().put("host", ".");
+        node.getAttributes().put("port", "1");
+        assertNull(buildPlugin());
+    }
+
     private HostAndPort buildPlugin() {
         return (HostAndPort) new PluginBuilder(plugin)
                 .withConfiguration(new NullConfiguration())
