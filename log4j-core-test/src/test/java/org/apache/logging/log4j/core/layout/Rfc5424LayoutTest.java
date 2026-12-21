@@ -1093,6 +1093,29 @@ class Rfc5424LayoutTest {
         assertThat(actual).isEqualTo(expected);
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "0000-06-15T12:00:00Z",
+                "0001-06-15T12:00:00Z",
+                "0099-06-15T12:00:00Z",
+                "0999-06-15T12:00:00Z",
+                "2025-06-15T12:00:00Z"
+            })
+    void testTimestampUsesProlepticGregorianYear(final String timestamp) {
+        final Instant instant = Instant.parse(timestamp);
+        final int offsetSeconds = java.util.TimeZone.getDefault().getOffset(instant.toEpochMilli()) / 1000;
+        final String expected = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS", Locale.ROOT)
+                .withZone(java.time.ZoneOffset.ofTotalSeconds(offsetSeconds))
+                .format(instant);
+        final Rfc5424Layout layout = Rfc5424Layout.newBuilder().build();
+        final LogEvent event = Log4jLogEvent.newBuilder()
+                .setMessage(new SimpleMessage("message"))
+                .setTimeMillis(instant.toEpochMilli())
+                .build();
+        assertThat(layout.toSerializable(event).split(" ")[1]).startsWith(expected);
+    }
+
     private static String formatExpectedMessage(final Rfc5424Layout layout, final String expectedStructuredData) {
 
         final String timestamp = DateTimeFormatter.ISO_OFFSET_DATE_TIME

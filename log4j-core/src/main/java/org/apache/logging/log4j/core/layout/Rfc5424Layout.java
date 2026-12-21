@@ -20,6 +20,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.List;
@@ -102,6 +103,7 @@ public final class Rfc5424Layout extends AbstractStringLayout {
     private static final String LF = "\n";
     private static final int TWO_DIGITS = 10;
     private static final int THREE_DIGITS = 100;
+    private static final int FOUR_DIGITS = 1000;
     private static final int MILLIS_PER_MINUTE = 60000;
     private static final int MINUTES_PER_HOUR = 60;
     private static final String COMPONENT_KEY = "RFC5424-Converter";
@@ -500,9 +502,16 @@ public final class Rfc5424Layout extends AbstractStringLayout {
         }
 
         final StringBuilder buffer = new StringBuilder();
-        final Calendar cal = new GregorianCalendar();
+        final GregorianCalendar cal = new GregorianCalendar();
+        // RFC 5424 uses the proleptic Gregorian calendar.
+        cal.setGregorianChange(new Date(Long.MIN_VALUE));
         cal.setTimeInMillis(now);
-        buffer.append(Integer.toString(cal.get(Calendar.YEAR)));
+        final int year = cal.get(Calendar.YEAR);
+        final int prolepticYear = cal.get(Calendar.ERA) == GregorianCalendar.BC ? 1 - year : year;
+        if (prolepticYear < 0) {
+            buffer.append('-');
+        }
+        pad(Math.abs(prolepticYear), FOUR_DIGITS, buffer);
         buffer.append('-');
         pad(cal.get(Calendar.MONTH) + 1, TWO_DIGITS, buffer);
         buffer.append('-');
