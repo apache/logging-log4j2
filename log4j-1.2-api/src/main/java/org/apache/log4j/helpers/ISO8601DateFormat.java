@@ -36,7 +36,7 @@ public class ISO8601DateFormat extends AbsoluteTimeDateFormat {
 
     private static final long serialVersionUID = -759840745298755296L;
 
-    private static long lastTime;
+    private static long lastSecond;
 
     private static char[] lastTimeString = new char[20];
 
@@ -55,9 +55,10 @@ public class ISO8601DateFormat extends AbsoluteTimeDateFormat {
     public StringBuffer format(final Date date, final StringBuffer sbuf, final FieldPosition fieldPosition) {
 
         final long now = date.getTime();
-        final int millis = (int) (now % 1000);
+        final int millis = (int) Math.floorMod(now, 1000L);
+        final long epochSecond = Math.floorDiv(now, 1000L);
 
-        if ((now - millis) != lastTime || lastTimeString[0] == 0) {
+        if (epochSecond != lastSecond || lastTimeString[0] == 0) {
             // We reach this point at most once per second
             // across all threads instead of each time format()
             // is called. This saves considerable CPU time.
@@ -145,7 +146,7 @@ public class ISO8601DateFormat extends AbsoluteTimeDateFormat {
 
             // store the time string for next time to avoid recomputation
             sbuf.getChars(start, sbuf.length(), lastTimeString, 0);
-            lastTime = now - millis;
+            lastSecond = epochSecond;
         } else {
             sbuf.append(lastTimeString);
         }

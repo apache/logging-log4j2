@@ -17,13 +17,20 @@
 package org.apache.log4j.helpers;
 
 import java.text.DateFormat;
+import java.text.DateFormatSymbols;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import org.apache.log4j.Layout;
 import org.apache.log4j.spi.LocationInfo;
 import org.apache.log4j.spi.LoggingEvent;
+import org.apache.logging.log4j.core.pattern.DatePatternConverter;
 
 // Contributors:   Nelson Minar <(nelson@monkey.org>
 //                 Igor E. Poteryaev <jah@mail.ru>
@@ -226,27 +233,9 @@ public class PatternParser {
                 currentLiteral.setLength(0);
                 break;
             case 'd':
-                String dateFormatStr = AbsoluteTimeDateFormat.ISO8601_DATE_FORMAT;
-                DateFormat df;
                 final String dOpt = extractOption();
-                if (dOpt != null) dateFormatStr = dOpt;
-
-                if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.ISO8601_DATE_FORMAT))
-                    df = new ISO8601DateFormat();
-                else if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.ABS_TIME_DATE_FORMAT))
-                    df = new AbsoluteTimeDateFormat();
-                else if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.DATE_AND_TIME_DATE_FORMAT))
-                    df = new DateTimeDateFormat();
-                else {
-                    try {
-                        df = new SimpleDateFormat(dateFormatStr);
-                    } catch (IllegalArgumentException e) {
-                        LogLog.error("Could not instantiate SimpleDateFormat with " + dateFormatStr, e);
-                        df = (DateFormat) OptionConverter.instantiateByClassName(
-                                "org.apache.log4j.helpers.ISO8601DateFormat", DateFormat.class, null);
-                    }
-                }
-                pc = new DatePatternConverter(formattingInfo, df);
+                pc = createDatePatternConverter(
+                        formattingInfo, dOpt == null ? AbsoluteTimeDateFormat.ISO8601_DATE_FORMAT : dOpt);
                 // LogLog.debug("DATE converter {"+dateFormatStr+"}.");
                 // formattingInfo.dump();
                 currentLiteral.setLength(0);
@@ -381,13 +370,51 @@ public class PatternParser {
         }
     }
 
-    private static class DatePatternConverter extends PatternConverter {
-        private DateFormat df;
-        private Date date;
+    private static PatternConverter createDatePatternConverter(
+            final FormattingInfo formattingInfo, final String dateFormatStr) {
+        DateFormat df;
+        final String corePattern;
+        if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.ISO8601_DATE_FORMAT)) {
+            df = new ISO8601DateFormat();
+            corePattern = "yyyy-MM-dd HH:mm:ss,SSS";
+        } else if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.ABS_TIME_DATE_FORMAT)) {
+            df = new AbsoluteTimeDateFormat();
+            corePattern = "HH:mm:ss,SSS";
+        } else if (dateFormatStr.equalsIgnoreCase(AbsoluteTimeDateFormat.DATE_AND_TIME_DATE_FORMAT)) {
+            df = new DateTimeDateFormat();
+            corePattern = "dd MMM yyyy HH:mm:ss,SSS";
+        } else {
+            // Custom patterns use SimpleDateFormat semantics, which differ from DateTimeFormatter.
+            try {
+                df = new SimpleDateFormat(dateFormatStr);
+            } catch (IllegalArgumentException e) {
+                LogLog.error("Could not instantiate SimpleDateFormat with " + dateFormatStr, e);
+                df = (DateFormat) OptionConverter.instantiateByClassName(
+                        "org.apache.log4j.helpers.ISO8601DateFormat", DateFormat.class, null);
+            }
+            corePattern = null;
+        }
+        if (corePattern != null && isCoreDatePatternConverterAvailable()) {
+            return CoreDatePatternConverter.create(formattingInfo, df, corePattern);
+        }
+        return new LegacyDatePatternConverter(formattingInfo, df);
+    }
 
-        DatePatternConverter(final FormattingInfo formattingInfo, final DateFormat df) {
+    private static boolean isCoreDatePatternConverterAvailable() {
+        try {
+            Class.forName("org.apache.logging.log4j.core.pattern.DatePatternConverter");
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private static class LegacyDatePatternConverter extends PatternConverter {
+        private final DateFormat df;
+        private final Date date = new Date();
+
+        LegacyDatePatternConverter(final FormattingInfo formattingInfo, final DateFormat df) {
             super(formattingInfo);
-            date = new Date();
             this.df = df;
         }
 
@@ -400,6 +427,62 @@ public class PatternParser {
                 LogLog.error("Error occurred while converting date.", ex);
             }
             return converted;
+        }
+    }
+
+    // Keep references to optional Core types in this class, which is only loaded when Core is present.
+    private static final class CoreDatePatternConverter extends LegacyDatePatternConverter {
+        private final DatePatternConverter converter;
+        private final long minTimestamp;
+        private final long maxTimestamp;
+
+        private CoreDatePatternConverter(
+                final FormattingInfo formattingInfo, final DateFormat df, final String pattern, final Locale locale) {
+            super(formattingInfo, df);
+            final TimeZone timeZone = df.getTimeZone();
+            converter =
+                    DatePatternConverter.newInstance(new String[] {pattern, timeZone.getID(), locale.toLanguageTag()});
+            final ZoneId zone = timeZone.toZoneId();
+            // Legacy TimeZone can use different historical offsets before 1900.
+            minTimestamp =
+                    LocalDate.of(1900, 1, 2).atStartOfDay(zone).toInstant().toEpochMilli();
+            // The legacy calendar formats years without the sign used by DateTimeFormatter.
+            maxTimestamp =
+                    LocalDate.of(10000, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli();
+        }
+
+        static PatternConverter create(final FormattingInfo formattingInfo, final DateFormat df, final String pattern) {
+            final Locale locale = Locale.getDefault(Locale.Category.FORMAT);
+            final TimeZone timeZone = df.getTimeZone();
+            if (!"gregory".equals(df.getCalendar().getCalendarType())
+                    || !timeZone.hasSameRules(TimeZone.getTimeZone(timeZone.getID()))
+                    || !locale.equals(Locale.forLanguageTag(locale.toLanguageTag()))
+                    || (df instanceof DateTimeDateFormat && !hasSameShortMonths(locale))) {
+                return new LegacyDatePatternConverter(formattingInfo, df);
+            }
+            return new CoreDatePatternConverter(formattingInfo, df, pattern, locale);
+        }
+
+        private static boolean hasSameShortMonths(final Locale locale) {
+            final String[] legacyMonths = DateFormatSymbols.getInstance(locale).getShortMonths();
+            final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM", locale);
+            for (int month = 1; month <= 12; month++) {
+                if (!legacyMonths[month - 1].equals(formatter.format(LocalDate.of(2000, month, 1)))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation") // The Log4j 1 LoggingEvent exposes epoch milliseconds.
+        public String convert(final LoggingEvent event) {
+            if (event.timeStamp < minTimestamp || event.timeStamp >= maxTimestamp) {
+                return super.convert(event);
+            }
+            final StringBuilder output = new StringBuilder();
+            converter.format(event.timeStamp, output);
+            return output.toString();
         }
     }
 

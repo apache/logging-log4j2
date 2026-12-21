@@ -50,7 +50,7 @@ public class AbsoluteTimeDateFormat extends DateFormat {
      */
     public static final String ISO8601_DATE_FORMAT = "ISO8601";
 
-    private static long previousTime;
+    private static long previousSecond;
 
     private static char[] previousTimeWithoutMillis = new char[9]; // "HH:mm:ss."
 
@@ -73,9 +73,10 @@ public class AbsoluteTimeDateFormat extends DateFormat {
     public StringBuffer format(final Date date, final StringBuffer sbuf, final FieldPosition fieldPosition) {
 
         final long now = date.getTime();
-        final int millis = (int) (now % 1000);
+        final int millis = (int) Math.floorMod(now, 1000L);
+        final long epochSecond = Math.floorDiv(now, 1000L);
 
-        if ((now - millis) != previousTime || previousTimeWithoutMillis[0] == 0) {
+        if (epochSecond != previousSecond || previousTimeWithoutMillis[0] == 0) {
             // We reach this point at most once per second
             // across all threads instead of each time format()
             // is called. This saves considerable CPU time.
@@ -108,7 +109,7 @@ public class AbsoluteTimeDateFormat extends DateFormat {
             // store the time string for next time to avoid recomputation
             sbuf.getChars(start, sbuf.length(), previousTimeWithoutMillis, 0);
 
-            previousTime = now - millis;
+            previousSecond = epochSecond;
         } else {
             sbuf.append(previousTimeWithoutMillis);
         }
