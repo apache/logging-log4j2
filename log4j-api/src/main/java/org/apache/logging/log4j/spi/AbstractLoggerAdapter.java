@@ -17,6 +17,7 @@
 package org.apache.logging.log4j.spi;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -142,7 +143,18 @@ public abstract class AbstractLoggerAdapter<L> implements LoggerAdapter<L>, Logg
     public void close() {
         lock.writeLock().lock();
         try {
+            final Set<LoggerContext> contexts = getLoggerContexts();
             registry.clear();
+            for (final LoggerContext context : contexts) {
+                if (context instanceof LoggerContextShutdownEnabled) {
+                    final List<LoggerContextShutdownAware> listeners =
+                            ((LoggerContextShutdownEnabled) context).getListeners();
+                    if (listeners != null) {
+                        // The adapter may be registered more than once if the context was reused after a shutdown
+                        listeners.removeIf(listener -> listener == this);
+                    }
+                }
+            }
         } finally {
             lock.writeLock().unlock();
         }
