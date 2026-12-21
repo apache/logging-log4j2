@@ -152,6 +152,20 @@ class PropertiesUtilTest {
     }
 
     @Test
+    void getDurationProperty_should_return_default_value_if_property_is_missing() {
+        final Properties p = new Properties();
+        p.setProperty("duration.set", "5 s");
+        p.setProperty("duration.invalid", "1 month");
+        final PropertiesUtil pu = new PropertiesUtil(p);
+        final Duration defaultValue = Duration.ofMillis(42);
+
+        assertEquals(Duration.ofSeconds(5), pu.getDurationProperty("duration.set", defaultValue));
+        assertEquals(defaultValue, pu.getDurationProperty("duration.invalid", defaultValue));
+        assertEquals(defaultValue, pu.getDurationProperty("duration.missing", defaultValue));
+        assertNull(pu.getDurationProperty("duration.missing", null));
+    }
+
+    @Test
     @ResourceLock(value = Resources.SYSTEM_PROPERTIES, mode = ResourceAccessMode.READ)
     void testGetMappedProperty_sun_stdout_encoding() {
         final PropertiesUtil pu = new PropertiesUtil(System.getProperties());

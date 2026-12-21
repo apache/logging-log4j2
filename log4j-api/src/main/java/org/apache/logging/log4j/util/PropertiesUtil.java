@@ -388,6 +388,9 @@ public final class PropertiesUtil {
      */
     public Duration getDurationProperty(final String name, final Duration defaultValue) {
         final String prop = getStringProperty(name);
+        if (prop == null) {
+            return defaultValue;
+        }
         try {
             return parseDuration(prop);
         } catch (final IllegalArgumentException e) {
