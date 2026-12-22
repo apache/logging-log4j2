@@ -133,6 +133,20 @@ class LegacyDateFormatTest {
         }
     }
 
+    @Test
+    void patternLayoutPreservesOffsetsWithSeconds() {
+        final TimeZone previous = TimeZone.getDefault();
+        try {
+            // The offset was -00:44:30 until January 1972.
+            TimeZone.setDefault(TimeZone.getTimeZone("Africa/Monrovia"));
+            final PatternLayout layout = new PatternLayout("%d{ISO8601}");
+            assertEquals("1969-12-31 23:15:30,000", layout.format(event(0)));
+            assertEquals("2020-01-01 00:00:00,000", layout.format(event(1577836800000L)));
+        } finally {
+            TimeZone.setDefault(previous);
+        }
+    }
+
     private static LoggingEvent event(final long timestamp) {
         return new LoggingEvent(null, null, timestamp, null, null, null);
     }

@@ -433,17 +433,18 @@ public class PatternParser {
     // Keep references to optional Core types in this class, which is only loaded when Core is present.
     private static final class CoreDatePatternConverter extends LegacyDatePatternConverter {
         private final DatePatternConverter converter;
+        private final TimeZone timeZone;
         private final long minTimestamp;
         private final long maxTimestamp;
 
         private CoreDatePatternConverter(
                 final FormattingInfo formattingInfo, final DateFormat df, final String pattern, final Locale locale) {
             super(formattingInfo, df);
-            final TimeZone timeZone = df.getTimeZone();
+            timeZone = df.getTimeZone();
             converter =
                     DatePatternConverter.newInstance(new String[] {pattern, timeZone.getID(), locale.toLanguageTag()});
             final ZoneId zone = timeZone.toZoneId();
-            // Legacy TimeZone can use different historical offsets before 1900.
+            // Legacy TimeZone has no offset changes before 1900.
             minTimestamp =
                     LocalDate.of(1900, 1, 2).atStartOfDay(zone).toInstant().toEpochMilli();
             // The legacy calendar formats years without the sign used by DateTimeFormatter.
@@ -477,7 +478,10 @@ public class PatternParser {
         @Override
         @SuppressWarnings("deprecation") // The Log4j 1 LoggingEvent exposes epoch milliseconds.
         public String convert(final LoggingEvent event) {
-            if (event.timeStamp < minTimestamp || event.timeStamp >= maxTimestamp) {
+            if (event.timeStamp < minTimestamp
+                    || event.timeStamp >= maxTimestamp
+                    // Core ignores the seconds of an offset, which some zones used until 1972.
+                    || timeZone.getOffset(event.timeStamp) % 60_000 != 0) {
                 return super.convert(event);
             }
             final StringBuilder output = new StringBuilder();
