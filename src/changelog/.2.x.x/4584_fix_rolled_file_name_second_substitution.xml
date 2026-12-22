@@ -8,6 +8,6 @@
     <issue id="4583" link="https://github.com/apache/logging-log4j2/issues/4583"/>
     <issue id="4584" link="https://github.com/apache/logging-log4j2/pull/4584"/>
     <description format="asciidoc">
-        Fix second substitution of the rolled file name on rollover. Thanks to OpenSec Intelligence.
+        Fix second substitution of the rolled file name on rollover. Thanks to Kushal (OpenSec Intelligence).
     </description>
 </entry>
