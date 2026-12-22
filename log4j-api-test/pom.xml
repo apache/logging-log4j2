@@ -160,19 +160,19 @@
           <execution>
             <id>default-test</id>
             <configuration>
-              <excludedGroups>performance,smoke,serialization</excludedGroups>
+              <excludedGroups>performance,smoke,build-jdk</excludedGroups>
             </configuration>
           </execution>
           <!-- The java8-tests profile switches only default-test to Java 8.
                Run the ObjectInputFilter tests on the build JDK. -->
           <execution>
-            <id>test-serial-filter</id>
+            <id>test-build-jdk</id>
             <goals>
               <goal>test</goal>
             </goals>
             <configuration>
-              <groups>serialization</groups>
-              <reportNameSuffix>serial-filter</reportNameSuffix>
+              <groups>build-jdk</groups>
+              <reportNameSuffix>build-jdk</reportNameSuffix>
             </configuration>
           </execution>
         </executions>

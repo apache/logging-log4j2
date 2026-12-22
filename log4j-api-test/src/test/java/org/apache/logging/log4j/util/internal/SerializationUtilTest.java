@@ -82,7 +82,7 @@ class SerializationUtilTest {
     }
 
     @Test
-    @Tag("serialization")
+    @Tag("build-jdk")
     @EnabledForJreRange(min = JRE.JAVA_9)
     void readWrappedObjectUsesObjectInputFilterOfOuterStream() throws Exception {
         final byte[] data = serialize(new ObjectMessage(new Payload()));
@@ -93,7 +93,7 @@ class SerializationUtilTest {
     }
 
     @Test
-    @Tag("serialization")
+    @Tag("build-jdk")
     @EnabledForJreRange(min = JRE.JAVA_9)
     @SuppressWarnings("deprecation")
     void readWrappedObjectUsesObjectInputFilterOfOuterFilteredStream() throws Exception {
