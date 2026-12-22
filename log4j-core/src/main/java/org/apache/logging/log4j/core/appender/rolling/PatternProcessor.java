@@ -313,10 +313,6 @@ public class PatternProcessor {
                 ? currentFileTime != 0 ? currentFileTime : System.currentTimeMillis()
                 : prevFileTime != 0 ? prevFileTime : System.currentTimeMillis();
         formatFileName(buf, new Date(time), obj);
-        // LOG4J2-3643
-        final String fileName = subst.replace(null, buf);
-        buf.setLength(0);
-        buf.append(fileName);
     }
 
     /**
