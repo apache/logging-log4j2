@@ -4,7 +4,6 @@
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
     <issue id="4492" link="https://github.com/apache/logging-log4j2/issues/4492"/>
-    <description format="asciidoc">
-        Preserve custom child configuration classes when reconfiguring a composite configuration.
-    </description>
+    <issue id="4493" link="https://github.com/apache/logging-log4j2/pull/4493"/>
+    <description format="asciidoc">Keep custom child configurations on a composite reload.</description>
 </entry>

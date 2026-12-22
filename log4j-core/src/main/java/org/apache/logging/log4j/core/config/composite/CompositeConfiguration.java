@@ -161,7 +161,6 @@ public class CompositeConfiguration extends AbstractConfiguration implements Rec
             if (sourceURI != null) {
                 final Configuration factoryConfig =
                         factory.getConfiguration(getLoggerContext(), config.getName(), sourceURI);
-                // Preserve factory-created subtypes when the registered factory recreates the same type.
                 if (factoryConfig != null && factoryConfig.getClass() == config.getClass()) {
                     currentConfig = factoryConfig;
                 } else if (config instanceof Reconfigurable) {

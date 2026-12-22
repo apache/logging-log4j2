@@ -19,6 +19,9 @@ package org.apache.logging.log4j.core.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -149,6 +152,54 @@ public class CompositeConfigurationPostConfigureTest {
                 reconfigured.getAppender(MARKER), "custom child configuration contribution was dropped on reconfigure");
     }
 
+    @Test
+    public void stopsUnusedFactoryConfiguration() throws Exception {
+        final LoggerContext ctx = new LoggerContext("unusedFactory");
+        final CompositeConfiguration composite = fileComposite(ctx);
+        final ConfigurationFactory original = ConfigurationFactory.getInstance();
+        final ConfigurationFactory factory = mock(ConfigurationFactory.class);
+        final Configuration unused = mock(Configuration.class);
+        final java.net.URI uri = tempDir.resolve("configuration.xml").toUri();
+        when(factory.getConfiguration(org.mockito.ArgumentMatchers.eq(ctx),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq(uri)))
+                .thenReturn(unused);
+        ConfigurationFactory.setConfigurationFactory(factory);
+        try {
+            assertNotNull(composite.reconfigure());
+            verify(unused, org.mockito.Mockito.times(2)).stop();
+        } finally {
+            ConfigurationFactory.setConfigurationFactory(original);
+        }
+    }
+
+    @Test
+    public void uriWithoutReconfigurableUsesFactory() throws Exception {
+        final LoggerContext ctx = new LoggerContext("plainChild");
+        final Path file = tempDir.resolve("plain.xml");
+        Files.write(file, XML);
+        final AbstractConfiguration child = mock(AbstractConfiguration.class);
+        final ConfigurationSource source = mock(ConfigurationSource.class);
+        when(source.getURI()).thenReturn(file.toUri());
+        when(child.getConfigurationSource()).thenReturn(source);
+        when(child.getLoggerContext()).thenReturn(ctx);
+        when(child.getRootNode()).thenReturn(new Node(null, "root", null));
+        final CompositeConfiguration composite = new CompositeConfiguration(Arrays.asList(child));
+        final ConfigurationFactory original = ConfigurationFactory.getInstance();
+        final ConfigurationFactory factory = mock(ConfigurationFactory.class);
+        final AbstractConfiguration replacement = mock(AbstractConfiguration.class);
+        when(replacement.getRootNode()).thenReturn(new Node(null, "root", null));
+        when(factory.getConfiguration(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(file.toUri())))
+                .thenReturn(replacement);
+        ConfigurationFactory.setConfigurationFactory(factory);
+        try {
+            assertNotNull(composite.reconfigure());
+            verify(factory).getConfiguration(org.mockito.ArgumentMatchers.any(),
+                    org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(file.toUri()));
+        } finally {
+            ConfigurationFactory.setConfigurationFactory(original);
+        }
+    }
     @Test
     public void nestedCompositeReconfiguresItsChildren() throws Exception {
         final LoggerContext ctx = new LoggerContext("nestedCompositeReconfigure");
