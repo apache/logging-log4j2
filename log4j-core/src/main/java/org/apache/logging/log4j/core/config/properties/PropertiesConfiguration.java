@@ -44,11 +44,27 @@ public class PropertiesConfiguration extends BuiltConfiguration implements Recon
                 return null;
             }
             final PropertiesConfigurationFactory factory = new PropertiesConfigurationFactory();
-            final PropertiesConfiguration config = factory.getConfiguration(getLoggerContext(), source);
+            final PropertiesConfiguration config = factory.getConfiguration(getLoggerContext(), source, rebuiltType());
             return config == null || config.getState() != State.INITIALIZING ? null : config;
         } catch (final IOException ex) {
             LOGGER.error("Cannot locate file {}: {}", getConfigurationSource(), ex);
         }
         return null;
+    }
+
+    private Class<? extends PropertiesConfiguration> rebuiltType() {
+        if (getClass() != PropertiesConfiguration.class) {
+            try {
+                return getClass()
+                        .getConstructor(LoggerContext.class, ConfigurationSource.class, Component.class)
+                        .getDeclaringClass();
+            } catch (final NoSuchMethodException ex) {
+                LOGGER.debug(
+                        "Unable to create a new {}, using PropertiesConfiguration instead",
+                        getClass().getName(),
+                        ex);
+            }
+        }
+        return PropertiesConfiguration.class;
     }
 }
