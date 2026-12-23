@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.lang.reflect.Field;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -147,5 +149,24 @@ class DatagramOutputStreamTest {
             assertThat(packet.getLength()).isEqualTo(ENCODER_CHUNK_SIZE * 2);
             assertThat(received).startsWith(chunk);
         }
+    }
+
+    @Test
+    void closeShouldCloseSocketWhenFlushFails() throws Exception {
+        final DatagramSocket failingSocket = new DatagramSocket() {
+            @Override
+            public void send(final DatagramPacket packet) throws IOException {
+                throw new IOException("send failed");
+            }
+        };
+        final DatagramOutputStream out = new DatagramOutputStream(LOOPBACK, 1, null, null);
+        final Field field = DatagramOutputStream.class.getDeclaredField("datagramSocket");
+        field.setAccessible(true);
+        ((DatagramSocket) field.get(out)).close();
+        field.set(out, failingSocket);
+        out.write(new byte[] {1});
+
+        assertThrows(IOException.class, out::close);
+        assertThat(failingSocket.isClosed()).isTrue();
     }
 }
