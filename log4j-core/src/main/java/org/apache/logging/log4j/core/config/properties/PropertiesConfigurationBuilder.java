@@ -67,7 +67,12 @@ public class PropertiesConfigurationBuilder extends ConfigurationBuilderFactory
     private Properties rootProperties;
 
     public PropertiesConfigurationBuilder() {
-        this.builder = newConfigurationBuilder(PropertiesConfiguration.class);
+        this(PropertiesConfiguration.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    PropertiesConfigurationBuilder(final Class<? extends PropertiesConfiguration> type) {
+        this.builder = newConfigurationBuilder((Class<PropertiesConfiguration>) type);
     }
 
     public PropertiesConfigurationBuilder setRootProperties(final Properties rootProperties) {

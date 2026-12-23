@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.config.AppenderRef;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.ConfigurationSource;
@@ -47,5 +48,20 @@ class YamlConfigurationFactoryJackson3IT {
         assertThat(logger.getAppenderRefs()).extracting(AppenderRef::getRef).containsExactly("LIST");
         assertThat(config.getRootLogger().getLevel()).isEqualTo(Level.ERROR);
         assertThat(((Reconfigurable) config).reconfigure()).isInstanceOf(Jackson3YamlConfiguration.class);
+    }
+
+    @Test
+    void subclassKeepsItsClassOnReconfigure() throws Exception {
+        final ConfigurationSource source = ConfigurationSource.fromUri(
+                getClass().getResource("/log4j-jackson3.yaml").toURI());
+        final Reconfigurable child = new Jackson3Subclass(null, source);
+
+        assertThat(child.reconfigure()).isExactlyInstanceOf(Jackson3Subclass.class);
+    }
+
+    private static final class Jackson3Subclass extends Jackson3YamlConfiguration {
+        Jackson3Subclass(final LoggerContext loggerContext, final ConfigurationSource source) {
+            super(loggerContext, source);
+        }
     }
 }

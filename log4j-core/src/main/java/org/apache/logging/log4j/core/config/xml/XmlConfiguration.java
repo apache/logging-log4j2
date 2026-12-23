@@ -19,6 +19,7 @@ package org.apache.logging.log4j.core.config.xml;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -258,12 +259,29 @@ public class XmlConfiguration extends AbstractConfiguration implements Reconfigu
             if (source == null) {
                 return null;
             }
-            final XmlConfiguration config = new XmlConfiguration(getLoggerContext(), source);
+            final XmlConfiguration config = newInstance(source);
             return config.rootElement == null ? null : config;
         } catch (final IOException ex) {
             LOGGER.error("Cannot locate file {}", getConfigurationSource(), ex);
         }
         return null;
+    }
+
+    private XmlConfiguration newInstance(final ConfigurationSource source) {
+        if (getClass() != XmlConfiguration.class) {
+            try {
+                final Constructor<? extends XmlConfiguration> constructor =
+                        getClass().getDeclaredConstructor(LoggerContext.class, ConfigurationSource.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(getLoggerContext(), source);
+            } catch (final ReflectiveOperationException | RuntimeException ex) {
+                LOGGER.debug(
+                        "Unable to create a new {}, using XmlConfiguration instead",
+                        getClass().getName(),
+                        ex);
+            }
+        }
+        return new XmlConfiguration(getLoggerContext(), source);
     }
 
     // Package-private for testing
