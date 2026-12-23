@@ -57,6 +57,11 @@ public class DatagramOutputStream extends OutputStream {
 
     private long droppedLength;
 
+    /**
+     * Number of header bytes that {@link #flush()} queued for the next datagram.
+     */
+    private int queuedHeaderLength;
+
     private final byte[] header;
     private final byte[] footer;
 
@@ -97,7 +102,7 @@ public class DatagramOutputStream extends OutputStream {
     @Override
     public synchronized void flush() throws IOException {
         try {
-            if (this.data.size() > 0 || droppedLength > 0) {
+            if (hasPayload()) {
                 if (this.datagramSocket != null && this.inetAddress == null) {
                     this.inetAddress = resolveHost();
                 }
@@ -122,18 +127,23 @@ public class DatagramOutputStream extends OutputStream {
             if (header != null) {
                 copy(header, 0, header.length);
             }
+            queuedHeaderLength = data.size();
         }
     }
 
     @Override
     public synchronized void close() throws IOException {
         if (datagramSocket != null) {
-            if (data.size() > 0 || droppedLength > 0) {
+            if (hasPayload()) {
                 flush();
             }
             datagramSocket.close();
             datagramSocket = null;
         }
+    }
+
+    private boolean hasPayload() {
+        return data.size() > queuedHeaderLength || droppedLength > 0;
     }
 
     private InetAddress resolveHost() {

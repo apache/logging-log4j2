@@ -148,4 +148,24 @@ class DatagramOutputStreamTest {
             assertThat(received).startsWith(chunk);
         }
     }
+
+    @Test
+    void flushShouldNotSendDatagramContainingOnlyTheHeader() throws Exception {
+        final InetAddress loopback = InetAddress.getByName(LOOPBACK);
+        try (DatagramSocket receiver = new DatagramSocket(0, loopback)) {
+            receiver.setSoTimeout(500);
+            final int port = receiver.getLocalPort();
+            final byte[] header = {'H'};
+            try (DatagramOutputStream out = new DatagramOutputStream(LOOPBACK, port, header, null)) {
+                out.write(header);
+                out.write('p');
+                out.flush();
+                out.flush();
+            }
+            final DatagramPacket packet = new DatagramPacket(new byte[64], 64);
+            receiver.receive(packet);
+            assertThat(packet.getLength()).isGreaterThan(header.length);
+            assertThrows(SocketTimeoutException.class, () -> receiver.receive(packet));
+        }
+    }
 }
