@@ -6,6 +6,7 @@
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
     <issue id="4490" link="https://github.com/apache/logging-log4j2/issues/4490"/>
+    <issue id="4495" link="https://github.com/apache/logging-log4j2/pull/4495"/>
     <description format="asciidoc">
         Fix RFC 5424 timestamps for events at -1 ms.
     </description>
