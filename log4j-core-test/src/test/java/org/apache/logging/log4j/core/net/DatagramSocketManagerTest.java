@@ -17,7 +17,12 @@
 package org.apache.logging.log4j.core.net;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.SocketTimeoutException;
 import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.junit.jupiter.api.Test;
 
@@ -35,5 +40,23 @@ class DatagramSocketManagerTest {
         final DatagramSocketManager manager =
                 DatagramSocketManager.getSocketManager("localhost", 1, PatternLayout.createDefaultLayout(), 8192);
         assertThat(manager.getContentFormat()).containsEntry("address", "127.0.0.1");
+    }
+
+    @Test
+    void stopShouldNotSendHeaderOnlyDatagramWhenNoEventWasLogged() throws Exception {
+        final InetAddress loopback = InetAddress.getByName("127.0.0.1");
+        try (DatagramSocket receiver = new DatagramSocket(0, loopback)) {
+            receiver.setSoTimeout(500);
+            final int port = receiver.getLocalPort();
+            final PatternLayout layout = PatternLayout.newBuilder()
+                    .withPattern("%m%n")
+                    .setHeader("header%n")
+                    .build();
+            final DatagramSocketManager manager =
+                    DatagramSocketManager.getSocketManager("127.0.0.1", port, layout, 8192);
+            manager.close();
+            final DatagramPacket packet = new DatagramPacket(new byte[64], 64);
+            assertThrows(SocketTimeoutException.class, () -> receiver.receive(packet));
+        }
     }
 }

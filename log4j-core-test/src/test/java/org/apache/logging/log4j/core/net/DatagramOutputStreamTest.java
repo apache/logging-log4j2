@@ -25,6 +25,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.test.ListStatusListener;
 import org.apache.logging.log4j.test.junit.UsingStatusListener;
@@ -123,6 +124,62 @@ class DatagramOutputStreamTest {
             assertThat(statusListener.getStatusData())
                     .anyMatch(data -> data.getLevel() == Level.WARN
                             && data.getMessage().getFormattedMessage().contains("exceeds"));
+        }
+    }
+
+    @Test
+    void flushShouldNotSendDatagramContainingOnlyTheHeader() throws Exception {
+        final InetAddress loopback = InetAddress.getByName(LOOPBACK);
+        try (DatagramSocket receiver = new DatagramSocket(0, loopback)) {
+            receiver.setSoTimeout(500);
+            final int port = receiver.getLocalPort();
+            final byte[] header = {'H'};
+            try (DatagramOutputStream out = new DatagramOutputStream(LOOPBACK, port, header, null)) {
+                out.write(header);
+                out.write('p');
+                out.flush();
+                out.flush();
+            }
+            final DatagramPacket packet = new DatagramPacket(new byte[64], 64);
+            receiver.receive(packet);
+            assertThat(packet.getLength()).isGreaterThan(header.length);
+            assertThrows(SocketTimeoutException.class, () -> receiver.receive(packet));
+        }
+    }
+
+    @Test
+    void closeShouldNotSendDatagramContainingOnlyTheHeaderWrittenThroughWrite() throws Exception {
+        final InetAddress loopback = InetAddress.getByName(LOOPBACK);
+        try (DatagramSocket receiver = new DatagramSocket(0, loopback)) {
+            receiver.setSoTimeout(500);
+            final int port = receiver.getLocalPort();
+            final byte[] header = {'H'};
+            try (DatagramOutputStream out = new DatagramOutputStream(LOOPBACK, port, header, null)) {
+                // OutputStreamManager.writeHeader() writes the layout header through write() at creation.
+                out.write(header, 0, header.length);
+            }
+            final DatagramPacket packet = new DatagramPacket(new byte[64], 64);
+            assertThrows(SocketTimeoutException.class, () -> receiver.receive(packet));
+        }
+    }
+
+    @Test
+    void flushShouldSendTheHeaderWrittenThroughWriteWithTheFirstEvent() throws Exception {
+        final InetAddress loopback = InetAddress.getByName(LOOPBACK);
+        try (DatagramSocket receiver = new DatagramSocket(0, loopback)) {
+            receiver.setSoTimeout(500);
+            final int port = receiver.getLocalPort();
+            final byte[] header = {'H'};
+            final byte[] event = {'e'};
+            try (DatagramOutputStream out = new DatagramOutputStream(LOOPBACK, port, header, null)) {
+                out.write(header, 0, header.length);
+                out.write(event);
+                out.flush();
+            }
+            final byte[] received = new byte[64];
+            final DatagramPacket packet = new DatagramPacket(received, received.length);
+            receiver.receive(packet);
+            assertThat(Arrays.copyOf(received, packet.getLength())).isEqualTo(new byte[] {'H', 'e'});
         }
     }
 
