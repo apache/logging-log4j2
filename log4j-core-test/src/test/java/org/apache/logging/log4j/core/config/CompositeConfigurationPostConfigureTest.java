@@ -19,6 +19,7 @@ package org.apache.logging.log4j.core.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -160,8 +161,10 @@ public class CompositeConfigurationPostConfigureTest {
         final ConfigurationFactory factory = mock(ConfigurationFactory.class);
         final Configuration unused = mock(Configuration.class);
         final java.net.URI uri = tempDir.resolve("configuration.xml").toUri();
-        when(factory.getConfiguration(org.mockito.ArgumentMatchers.eq(ctx),
-                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq(uri)))
+        when(factory.getConfiguration(
+                        org.mockito.ArgumentMatchers.eq(ctx),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.eq(uri)))
                 .thenReturn(unused);
         ConfigurationFactory.setConfigurationFactory(factory);
         try {
@@ -186,20 +189,24 @@ public class CompositeConfigurationPostConfigureTest {
         final CompositeConfiguration composite = new CompositeConfiguration(Arrays.asList(child));
         final ConfigurationFactory original = ConfigurationFactory.getInstance();
         final ConfigurationFactory factory = mock(ConfigurationFactory.class);
-        final AbstractConfiguration replacement = mock(AbstractConfiguration.class);
-        when(replacement.getRootNode()).thenReturn(new Node(null, "root", null));
-        when(factory.getConfiguration(org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(file.toUri())))
+        final AbstractConfiguration replacement = mock(DefaultConfiguration.class);
+        final Node replacementRoot = new Node(null, "root", null);
+        when(replacement.getRootNode()).thenReturn(replacementRoot);
+        when(factory.getConfiguration(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.eq(file.toUri())))
                 .thenReturn(replacement);
         ConfigurationFactory.setConfigurationFactory(factory);
         try {
-            assertNotNull(composite.reconfigure());
-            verify(factory).getConfiguration(org.mockito.ArgumentMatchers.any(),
-                    org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(file.toUri()));
+            final Configuration reconfigured = composite.reconfigure();
+            assertNotNull(reconfigured);
+            assertSame(replacementRoot, ((AbstractConfiguration) reconfigured).getRootNode());
         } finally {
             ConfigurationFactory.setConfigurationFactory(original);
         }
     }
+
     @Test
     public void nestedCompositeReconfiguresItsChildren() throws Exception {
         final LoggerContext ctx = new LoggerContext("nestedCompositeReconfigure");
