@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -161,6 +162,39 @@ class InstantPatternThreadLocalCachedFormatterTest {
     }
 
     private static final MutableInstant INSTANT0 = createInstant(0, 0);
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void firstInstantBeforeEpochIsFormatted(final boolean millis) {
+        final InstantPatternDynamicFormatter formatter = new InstantPatternDynamicFormatter(
+                millis ? "yyyy-MM-dd HH:mm:ss,SSS" : "yyyy-MM-dd HH:mm:ss", LOCALE, TIME_ZONE);
+        final InstantFormatter cached = millis
+                ? InstantPatternThreadLocalCachedFormatter.ofMilliPrecision(formatter)
+                : InstantPatternThreadLocalCachedFormatter.ofSecondPrecision(formatter);
+        final MutableInstant instant = createInstant(-1, 0);
+        assertThat(cached.format(instant)).isEqualTo(formatter.format(instant));
+        assertThat(cached.format(instant)).isEqualTo(formatter.format(instant));
+    }
+
+    @Test
+    void firstInstantCanBeRetriedAfterFormattingFails() {
+        final MutableInstant instant = createInstant(-1, 0);
+        final InstantPatternFormatter formatter = mock(InstantPatternFormatter.class);
+        when(formatter.getPrecision()).thenReturn(ChronoUnit.MILLIS);
+        doThrow(new IllegalArgumentException("formatting failed"))
+                .doAnswer(invocation -> {
+                    final StringBuilder buffer = invocation.getArgument(0);
+                    buffer.append("formatted");
+                    return null;
+                })
+                .when(formatter)
+                .formatTo(any(StringBuilder.class), eq(instant));
+        final InstantFormatter cached = InstantPatternThreadLocalCachedFormatter.ofMilliPrecision(formatter);
+        assertThatThrownBy(() -> cached.format(instant)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(cached.format(instant)).isEqualTo("formatted");
+        assertThat(cached.format(instant)).isEqualTo("formatted");
+        verify(formatter, times(2)).formatTo(any(StringBuilder.class), eq(instant));
+    }
 
     @Test
     void ofMilliPrecision_should_cache() {
