@@ -56,7 +56,6 @@ public class RingBufferLogEventTranslator implements EventTranslator<RingBufferL
     private String spanId;
     private String traceFlags;
 
-    // Refreshed by `updateThreadValues()`, since the thread name and priority can change
     private long threadId = Thread.currentThread().getId();
     private String threadName = Thread.currentThread().getName();
     private int threadPriority = Thread.currentThread().getPriority();
