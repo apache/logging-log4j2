@@ -224,6 +224,23 @@ public class CassandraManager extends AbstractDatabaseManager {
         }
     }
 
+    static InetSocketAddress[] convertAndAddDefaultPorts(final SocketAddress... socketAddresses) {
+        final InetSocketAddress[] inetSocketAddresses = new InetSocketAddress[socketAddresses.length];
+        for (int i = 0; i < inetSocketAddresses.length; i++) {
+            final InetSocketAddress socketAddress = socketAddresses[i].getSocketAddress();
+            final int port = socketAddress.getPort() == 0 ? DEFAULT_PORT : socketAddress.getPort();
+            if (socketAddress.isUnresolved()) {
+                // the host may be in DNS by now
+                inetSocketAddresses[i] = new InetSocketAddress(socketAddress.getHostString(), port);
+            } else {
+                inetSocketAddresses[i] = socketAddress.getPort() == 0
+                        ? new InetSocketAddress(socketAddress.getAddress(), port)
+                        : socketAddress;
+            }
+        }
+        return inetSocketAddresses;
+    }
+
     static HostNameVerifyingSSLOptions createHostNameVerifyingSSLOptions() {
         try {
             return new HostNameVerifyingSSLOptions(SSLContext.getDefault());
@@ -285,17 +302,6 @@ public class CassandraManager extends AbstractDatabaseManager {
             this.useClockForTimestampGenerator = useClockForTimestampGenerator;
             this.batched = batched;
             this.batchType = batchType;
-        }
-
-        private static InetSocketAddress[] convertAndAddDefaultPorts(final SocketAddress... socketAddresses) {
-            final InetSocketAddress[] inetSocketAddresses = new InetSocketAddress[socketAddresses.length];
-            for (int i = 0; i < inetSocketAddresses.length; i++) {
-                final SocketAddress socketAddress = socketAddresses[i];
-                inetSocketAddresses[i] = socketAddress.getPort() == 0
-                        ? new InetSocketAddress(socketAddress.getAddress(), DEFAULT_PORT)
-                        : socketAddress.getSocketAddress();
-            }
-            return inetSocketAddresses;
         }
     }
 }
