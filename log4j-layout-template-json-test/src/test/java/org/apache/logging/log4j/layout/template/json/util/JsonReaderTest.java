@@ -331,6 +331,51 @@ class JsonReaderTest {
                         })));
     }
 
+    @Test
+    void test_maximum_nesting_depth() {
+        for (final String[] delimiters : new String[][] {{"[", "]"}, {"{\"key\":", "}"}}) {
+            final String json = nestedJson(delimiters[0], delimiters[1], 128);
+            Assertions.assertThatCode(() -> JsonReader.read(json)).doesNotThrowAnyException();
+        }
+    }
+
+    @Test
+    void test_exceeding_maximum_nesting_depth() {
+        for (final String[] delimiters : new String[][] {{"[", "]"}, {"{\"key\":", "}"}}) {
+            final String json = nestedJson(delimiters[0], delimiters[1], 129);
+            Assertions.assertThatThrownBy(() -> JsonReader.read(json))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("maximum JSON nesting depth of 128 exceeded");
+        }
+    }
+
+    @Test
+    void test_sibling_containers_do_not_add_to_nesting_depth() {
+        final StringBuilder array = new StringBuilder("[");
+        final StringBuilder object = new StringBuilder("{");
+        for (int i = 0; i < 129; i++) {
+            final String separator = i == 0 ? "" : ",";
+            array.append(separator).append("[]");
+            object.append(separator).append("\"k").append(i).append("\":{}");
+        }
+        final String arrayJson = array.append(']').toString();
+        final String objectJson = object.append('}').toString();
+        Assertions.assertThatCode(() -> JsonReader.read(arrayJson)).doesNotThrowAnyException();
+        Assertions.assertThatCode(() -> JsonReader.read(objectJson)).doesNotThrowAnyException();
+    }
+
+    private String nestedJson(final String openingDelimiter, final String closingDelimiter, final int nestingDepth) {
+        final StringBuilder json = new StringBuilder();
+        for (int i = 0; i < nestingDepth; i++) {
+            json.append(openingDelimiter);
+        }
+        json.append("null");
+        for (int i = 0; i < nestingDepth; i++) {
+            json.append(closingDelimiter);
+        }
+        return json.toString();
+    }
+
     private void test(final String json, final Object expected) {
         // Wrapping the assertion one more time to decorate it with the input.
         Assertions.assertThatCode(
