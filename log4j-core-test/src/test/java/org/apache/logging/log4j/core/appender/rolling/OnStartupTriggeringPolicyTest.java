@@ -74,7 +74,8 @@ class OnStartupTriggeringPolicyTest {
         "1755031147600, 1755031147900, false",
         "1755031147000, 1755031147000, false",
         "1755031147200, 1755031146000, true",
-        "1755031147600, 1755031147000, true"
+        "1755031147600, 1755031147000, false",
+        "1755031147600, 1755031146000, true"
     })
     void testInitializeRollsOnlyFilesOlderThanStartup(
             final long startTime, final long fileTime, final boolean expectedRollover) {
