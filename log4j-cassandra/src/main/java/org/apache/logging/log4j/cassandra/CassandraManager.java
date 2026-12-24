@@ -25,7 +25,6 @@ import com.datastax.driver.core.Session;
 import io.netty.channel.socket.SocketChannel;
 import java.io.Serializable;
 import java.net.InetSocketAddress;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -39,9 +38,10 @@ import org.apache.logging.log4j.core.appender.db.ColumnMapping;
 import org.apache.logging.log4j.core.config.plugins.convert.DateTypeConverter;
 import org.apache.logging.log4j.core.config.plugins.convert.TypeConverters;
 import org.apache.logging.log4j.core.net.SocketAddress;
+import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
+import org.apache.logging.log4j.core.net.ssl.SslConfigurationFactory;
 import org.apache.logging.log4j.spi.ThreadContextMap;
 import org.apache.logging.log4j.spi.ThreadContextStack;
-import org.apache.logging.log4j.util.PropertiesUtil;
 import org.apache.logging.log4j.util.ReadOnlyStringMap;
 import org.apache.logging.log4j.util.Strings;
 
@@ -153,6 +153,38 @@ public class CassandraManager extends AbstractDatabaseManager {
             final BatchStatement.Type batchType) {
         return getManager(
                 name,
+                contactPoints,
+                columns,
+                useTls,
+                clusterName,
+                keyspace,
+                table,
+                username,
+                password,
+                useClockForTimestampGenerator,
+                bufferSize,
+                batched,
+                batchType,
+                null);
+    }
+
+    public static CassandraManager getManager(
+            final String name,
+            final SocketAddress[] contactPoints,
+            final ColumnMapping[] columns,
+            final boolean useTls,
+            final String clusterName,
+            final String keyspace,
+            final String table,
+            final String username,
+            final String password,
+            final boolean useClockForTimestampGenerator,
+            final int bufferSize,
+            final boolean batched,
+            final BatchStatement.Type batchType,
+            final SslConfiguration sslConfiguration) {
+        return getManager(
+                name,
                 new FactoryData(
                         contactPoints,
                         columns,
@@ -165,7 +197,8 @@ public class CassandraManager extends AbstractDatabaseManager {
                         useClockForTimestampGenerator,
                         bufferSize,
                         batched,
-                        batchType),
+                        batchType,
+                        sslConfiguration),
                 CassandraManagerFactory.INSTANCE);
     }
 
@@ -179,8 +212,13 @@ public class CassandraManager extends AbstractDatabaseManager {
                     .addContactPointsWithPorts(data.contactPoints)
                     .withClusterName(data.clusterName);
             if (data.useTls) {
-                if (PropertiesUtil.getProperties().getBooleanProperty("log4j2.sslVerifyHostName", false)) {
-                    builder.withSSL(createHostNameVerifyingSSLOptions());
+                final SslConfiguration sslConfiguration = data.sslConfiguration != null
+                        ? data.sslConfiguration
+                        : SslConfigurationFactory.getSslConfiguration();
+                final RemoteEndpointAwareJdkSSLOptions sslOptions =
+                        sslConfiguration != null ? createSSLOptions(sslConfiguration) : null;
+                if (sslOptions != null) {
+                    builder.withSSL(sslOptions);
                 } else {
                     builder.withSSL();
                 }
@@ -224,12 +262,16 @@ public class CassandraManager extends AbstractDatabaseManager {
         }
     }
 
-    static HostNameVerifyingSSLOptions createHostNameVerifyingSSLOptions() {
-        try {
-            return new HostNameVerifyingSSLOptions(SSLContext.getDefault());
-        } catch (final NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Unable to obtain the default SSL context", e);
+    static RemoteEndpointAwareJdkSSLOptions createSSLOptions(final SslConfiguration sslConfiguration) {
+        final SSLContext sslContext = sslConfiguration.getSslContext();
+        if (sslContext == null) {
+            return null;
         }
+        return sslConfiguration.isVerifyHostName()
+                ? new HostNameVerifyingSSLOptions(sslContext)
+                : RemoteEndpointAwareJdkSSLOptions.builder()
+                        .withSSLContext(sslContext)
+                        .build();
     }
 
     static final class HostNameVerifyingSSLOptions extends RemoteEndpointAwareJdkSSLOptions {
@@ -259,6 +301,7 @@ public class CassandraManager extends AbstractDatabaseManager {
         private final boolean useClockForTimestampGenerator;
         private final boolean batched;
         private final BatchStatement.Type batchType;
+        private final SslConfiguration sslConfiguration;
 
         private FactoryData(
                 final SocketAddress[] contactPoints,
@@ -272,7 +315,8 @@ public class CassandraManager extends AbstractDatabaseManager {
                 final boolean useClockForTimestampGenerator,
                 final int bufferSize,
                 final boolean batched,
-                final BatchStatement.Type batchType) {
+                final BatchStatement.Type batchType,
+                final SslConfiguration sslConfiguration) {
             super(bufferSize, null);
             this.contactPoints = convertAndAddDefaultPorts(contactPoints);
             this.columns = columns;
@@ -285,6 +329,7 @@ public class CassandraManager extends AbstractDatabaseManager {
             this.useClockForTimestampGenerator = useClockForTimestampGenerator;
             this.batched = batched;
             this.batchType = batchType;
+            this.sslConfiguration = sslConfiguration;
         }
 
         private static InetSocketAddress[] convertAndAddDefaultPorts(final SocketAddress... socketAddresses) {
