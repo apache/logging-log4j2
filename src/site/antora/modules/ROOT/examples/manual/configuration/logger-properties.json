@@ -13,13 +13,15 @@
         {
           "name": "org.hibernate",
           "Property": {
-            "subsystem": "Database"
+            "name": "subsystem",
+            "value": "Database"
           }
         },
         {
           "name": "io.netty",
           "Property": {
-            "subsystem": "Networking"
+            "name": "subsystem",
+            "value": "Networking"
           }
         }
       ]
