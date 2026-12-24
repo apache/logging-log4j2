@@ -377,6 +377,12 @@ public class RollingRandomAccessFileManager extends RollingFileManager {
             } catch (final IOException e) {
                 logError("Unable to close RandomAccessFile", e);
                 return false;
+            } finally {
+                // Clear the reference to the closed file, so that a subsequent write
+                // lazily reopens it instead of writing to the closed one. This allows
+                // recovery when reopening the active file after a rollover fails
+                // transiently.
+                randomAccessFile = null;
             }
         }
         return true;
