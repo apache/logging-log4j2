@@ -40,6 +40,7 @@ import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.config.ConfigurationFactory;
 import org.apache.logging.log4j.core.impl.ContextDataFactory;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
+import org.apache.logging.log4j.core.impl.MutableLogEvent;
 import org.apache.logging.log4j.core.layout.GelfLayout.CompressionType;
 import org.apache.logging.log4j.core.lookup.JavaLookup;
 import org.apache.logging.log4j.core.test.BasicConfigurationFactory;
@@ -56,6 +57,8 @@ import org.apache.logging.log4j.util.StringMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @UsingAnyThreadContext
 class GelfLayoutTest {
@@ -314,6 +317,39 @@ class GelfLayoutTest {
         assertEquals(
                 "9223372036854775.807",
                 GelfLayout.formatTimestamp(Long.MAX_VALUE).toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "-9223372036854775808, -9223372036854775.808",
+        "-86400000, -86400.000",
+        "-1001, -1.001",
+        "-1000, -1.000",
+        "-999, -0.999",
+        "-10, -0.010",
+        "-1, -0.001",
+        "0, 0",
+        "1, 0.001",
+        "10, 0.010",
+        "999, 0.999",
+        "1000, 1.000",
+        "9223372036854775807, 9223372036854775.807"
+    })
+    void testSerializedTimestamp(final long timeMillis, final String expected) throws IOException {
+        final GelfLayout layout = GelfLayout.newBuilder()
+                .setHost(HOSTNAME)
+                .setCompressionType(CompressionType.OFF)
+                .setIncludeThreadContext(false)
+                .build();
+        final MutableLogEvent event = new MutableLogEvent();
+        event.setLevel(Level.INFO);
+        event.setMessage(new SimpleMessage("message"));
+        event.setTimeMillis(timeMillis);
+
+        final String output = layout.toSerializable(event);
+        assertThat(output).contains("\"timestamp\":" + expected + ",");
+        assertThat(new ObjectMapper().readTree(output).get("timestamp").isNumber())
+                .isTrue();
     }
 
     // Characters that must be escaped in JSON, delimiter characters, and other unusual input
