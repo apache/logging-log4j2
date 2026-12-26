@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.stream.Stream;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.MarkerManager;
@@ -1104,9 +1105,8 @@ class Rfc5424LayoutTest {
             })
     void testTimestampUsesProlepticGregorianYear(final String timestamp) {
         final Instant instant = Instant.parse(timestamp);
-        final int offsetSeconds = java.util.TimeZone.getDefault().getOffset(instant.toEpochMilli()) / 1000;
         final String expected = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS", Locale.ROOT)
-                .withZone(java.time.ZoneOffset.ofTotalSeconds(offsetSeconds))
+                .withZone(ZoneId.systemDefault())
                 .format(instant);
         final Rfc5424Layout layout = Rfc5424Layout.newBuilder().build();
         final LogEvent event = Log4jLogEvent.newBuilder()
@@ -1114,6 +1114,22 @@ class Rfc5424LayoutTest {
                 .setTimeMillis(instant.toEpochMilli())
                 .build();
         assertThat(layout.toSerializable(event).split(" ")[1]).startsWith(expected);
+    }
+
+    @Test
+    void testTimestampUsesZuluForUtc() {
+        final TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+            final Rfc5424Layout layout = Rfc5424Layout.newBuilder().build();
+            final LogEvent event = Log4jLogEvent.newBuilder()
+                    .setMessage(new SimpleMessage("message"))
+                    .setTimeMillis(1L)
+                    .build();
+            assertThat(layout.toSerializable(event).split(" ")[1]).isEqualTo("1970-01-01T00:00:00.001Z");
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
     }
 
     private static String formatExpectedMessage(final Rfc5424Layout layout, final String expectedStructuredData) {
