@@ -5,6 +5,7 @@
            https://logging.apache.org/xml/ns
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+    <issue id="4609" link="https://github.com/apache/logging-log4j2/pull/4609"/>
     <description format="asciidoc">
         Avoid a `NullPointerException` from `HtmlLayout` when location information is enabled and the log event has no caller location.
     </description>
