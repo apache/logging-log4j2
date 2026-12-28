@@ -18,6 +18,7 @@ package org.apache.logging.log4j.core.appender;
 
 import java.io.Serializable;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.apache.logging.log4j.core.Filter;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.LogEvent;
@@ -104,6 +105,8 @@ public abstract class AbstractOutputStreamAppender<M extends OutputStreamManager
 
     private final M manager;
 
+    private final AtomicBoolean managerReleased = new AtomicBoolean();
+
     /**
      * Instantiates a WriterAppender and set the output destination to a new {@link java.io.OutputStreamWriter}
      * initialized with <code>os</code> as its {@link java.io.OutputStream}.
@@ -178,6 +181,8 @@ public abstract class AbstractOutputStreamAppender<M extends OutputStreamManager
         if (manager == null) {
             LOGGER.error("No OutputStreamManager set for the appender named [" + getName() + "].");
         }
+        // A restarted appender can reopen its stream, so the next stop must release it again.
+        managerReleased.set(false);
         super.start();
     }
 
@@ -189,7 +194,9 @@ public abstract class AbstractOutputStreamAppender<M extends OutputStreamManager
     @Override
     protected boolean stop(final long timeout, final TimeUnit timeUnit, final boolean changeLifeCycleState) {
         boolean stopped = super.stop(timeout, timeUnit, changeLifeCycleState);
-        stopped &= manager.stop(timeout, timeUnit);
+        if (managerReleased.compareAndSet(false, true)) {
+            stopped &= manager.stop(timeout, timeUnit);
+        }
         if (changeLifeCycleState) {
             setStopped();
         }
