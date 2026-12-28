@@ -43,6 +43,16 @@ Adding `log4j-layout-template-json` artifact to your list of dependencies is eno
 
 include::partial$components/log4j-layout-template-json.adoc[]
 
+[NOTE]
+====
+If your application runs on the module path, you must also add `org.apache.logging.log4j.layout.template.json` as a root module, for example, using `--add-modules`:
+
+[source,bash]
+----
+java --module-path <path> --add-modules org.apache.logging.log4j.layout.template.json --module <module>/<main-class>
+----
+====
+
 JSON Template Layout is primarily configured through an *event template* describing the structure log events should be JSON-encoded in.
 Event templates themselves are also JSON documents, where objects containing `$resolver` members, such as,
 
