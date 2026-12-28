@@ -45,11 +45,14 @@ include::partial$components/log4j-layout-template-json.adoc[]
 
 [NOTE]
 ====
-If your application runs on the module path, you must also add `org.apache.logging.log4j.layout.template.json` as a root module, for example, using `--add-modules`:
+If your application runs on the module path, adding the dependency is not enough: the `org.apache.logging.log4j.layout.template.json` module must also be reachable from a root module.
+One way to achieve this is to add it as a root module using `--add-modules`:
 
 [source,bash]
 ----
-java --module-path <path> --add-modules org.apache.logging.log4j.layout.template.json --module <module>/<main-class>
+java --module-path <path> \
+     --add-modules org.apache.logging.log4j.layout.template.json \
+     --module <module>/<main-class>
 ----
 ====
 
