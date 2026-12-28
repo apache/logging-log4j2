@@ -62,8 +62,8 @@ public class JdbcAppenderColumnMappingMixedTest extends AbstractH2Test {
     @Test
     public void testSourceColumnKeepsItsParameter() throws Exception {
         try (final Connection connection = jdbcRule.getConnection()) {
-            final Logger logger = loggerContextRule.getLogger(
-                    getClass().getName() + ".testSourceColumnKeepsItsParameter");
+            final Logger logger =
+                    loggerContextRule.getLogger(getClass().getName() + ".testSourceColumnKeepsItsParameter");
             final StringMapMessage mapMessage = new StringMapMessage();
             mapMessage.put("id", "7");
             mapMessage.put("message", "from-map");
@@ -75,7 +75,10 @@ public class JdbcAppenderColumnMappingMixedTest extends AbstractH2Test {
                 assertTrue("There should be one row.", resultSet.next());
                 assertEquals("The id column is not correct.", 7, resultSet.getInt("id"));
                 assertEquals("The level column is not correct.", "ERROR", resultSet.getString("level"));
-                assertFalse("The message column should not be the map id.", "7".equals(resultSet.getString("message")));
+                assertEquals(
+                        "The message column is not correct.",
+                        "id=\"7\" message=\"from-map\"",
+                        resultSet.getString("message"));
                 assertFalse("There should not be two rows.", resultSet.next());
             }
         }
