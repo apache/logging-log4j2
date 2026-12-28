@@ -168,6 +168,22 @@ class HtmlLayoutTest {
         assertEquals(StandardCharsets.UTF_8, layout.getCharset());
     }
 
+    @Test
+    void testLocationInfoWithoutSourceDoesNotThrow() {
+        final LogEvent event = Log4jLogEvent.newBuilder()
+                .setLoggerName("logger")
+                .setLevel(Level.INFO)
+                .setMessage(new SimpleMessage("plain-message"))
+                .setIncludeLocation(false)
+                .build();
+        final HtmlLayout layout = HtmlLayout.newBuilder().setLocationInfo(true).build();
+
+        final String output = layout.toSerializable(event);
+
+        assertTrue(output.contains("<td title=\"Message\">plain-message</td>"), output);
+        assertTrue(output.contains("<td></td>"), output);
+    }
+
     /**
      * Test case for MDC conversion pattern.
      */

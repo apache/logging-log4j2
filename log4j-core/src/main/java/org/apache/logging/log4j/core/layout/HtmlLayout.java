@@ -208,9 +208,11 @@ public final class HtmlLayout extends AbstractStringLayout {
         if (locationInfo) {
             final StackTraceElement element = event.getSource();
             sbuf.append("<td>");
-            sbuf.append(Transform.escapeHtmlTags(element.getFileName()));
-            sbuf.append(':');
-            sbuf.append(element.getLineNumber());
+            if (element != null) {
+                sbuf.append(Transform.escapeHtmlTags(element.getFileName()));
+                sbuf.append(':');
+                sbuf.append(element.getLineNumber());
+            }
             sbuf.append("</td>").append(Strings.LINE_SEPARATOR);
         }
 
