@@ -52,6 +52,17 @@ public final class PreservedFile {
             }
 
             @Override
+            public void close() {
+                super.close();
+                action.close();
+            }
+
+            @Override
+            public boolean isComplete() {
+                return super.isComplete() || action.isComplete();
+            }
+
+            @Override
             public String toString() {
                 return action.toString();
             }

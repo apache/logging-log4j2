@@ -30,7 +30,6 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.core.Core;
 import org.apache.logging.log4j.core.appender.rolling.action.Action;
 import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
-import org.apache.logging.log4j.core.appender.rolling.action.DeleteAction;
 import org.apache.logging.log4j.core.appender.rolling.action.FileRenameAction;
 import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
 import org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction;
@@ -494,17 +493,17 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
     }
 
     /**
-     * Keeps the delete actions away from the file that follows this rollover: they run asynchronously, while that file is
-     * being written.
+     * Keeps the deletions of the custom actions away from the file that follows this rollover: they run asynchronously,
+     * while that file is being written. Every action is wrapped, since any of them may contain a delete action.
      */
     private List<Action> preserveNextFile(final RollingFileManager manager, final List<Action> actions) {
-        if (actions.stream().noneMatch(DeleteAction.class::isInstance)) {
+        if (actions.isEmpty()) {
             return actions;
         }
         // Fixes the name of the next file before any asynchronous action can change the content of its directory.
         final Path nextFile = Paths.get(getCurrentFileName(manager));
         return actions.stream()
-                .map(action -> action instanceof DeleteAction ? PreservedFile.during(action, nextFile) : action)
+                .map(action -> PreservedFile.during(action, nextFile))
                 .collect(Collectors.toList());
     }
 

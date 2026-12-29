@@ -24,15 +24,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
 import org.apache.logging.log4j.core.appender.rolling.action.Action;
+import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.DeleteAction;
 import org.apache.logging.log4j.core.appender.rolling.action.IfFileName;
 import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.core.layout.PatternLayout;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The delete actions of a direct write strategy run asynchronously, after the next file has been created.
@@ -42,8 +45,9 @@ class DirectWriteDeleteNextFileTest {
     @TempDir
     Path dir;
 
-    @Test
-    void deleteActionKeepsTheFileBeingWritten() throws IOException {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void deleteActionKeepsTheFileBeingWritten(final boolean nested) throws IOException {
         final Configuration config = new DefaultConfiguration();
         final DeleteAction delete = DeleteAction.createDeleteAction(
                 dir.toString(),
@@ -55,7 +59,8 @@ class DirectWriteDeleteNextFileTest {
                 null,
                 config);
         final DirectWriteRolloverStrategy strategy = DirectWriteRolloverStrategy.newBuilder()
-                .setCustomActions(new Action[] {delete})
+                .setCustomActions(
+                        new Action[] {nested ? new CompositeAction(Collections.singletonList(delete), false) : delete})
                 .setConfig(config)
                 .build();
         final RollingFileManager manager = RollingFileManager.getFileManager(
