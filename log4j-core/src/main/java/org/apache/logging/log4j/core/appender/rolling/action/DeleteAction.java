@@ -17,13 +17,13 @@
 package org.apache.logging.log4j.core.appender.rolling.action;
 
 import java.io.IOException;
-import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import org.apache.logging.log4j.core.Core;
+import org.apache.logging.log4j.core.appender.rolling.action.internal.PreservedFile;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
@@ -41,7 +41,6 @@ public class DeleteAction extends AbstractPathAction {
     private final PathSorter pathSorter;
     private final boolean testMode;
     private final ScriptCondition scriptCondition;
-    private final Path preservedFile;
 
     /**
      * Creates a new DeleteAction that starts scanning for files to delete from the specified base path.
@@ -68,57 +67,18 @@ public class DeleteAction extends AbstractPathAction {
             final PathCondition[] pathConditions,
             final ScriptCondition scriptCondition,
             final StrSubstitutor subst) {
-        this(basePath, followSymbolicLinks, maxDepth, testMode, sorter, pathConditions, scriptCondition, subst, null);
-    }
-
-    private DeleteAction(
-            final String basePath,
-            final boolean followSymbolicLinks,
-            final int maxDepth,
-            final boolean testMode,
-            final PathSorter sorter,
-            final PathCondition[] pathConditions,
-            final ScriptCondition scriptCondition,
-            final StrSubstitutor subst,
-            final Path preservedFile) {
         super(basePath, followSymbolicLinks, maxDepth, pathConditions, subst);
         this.testMode = testMode;
         this.pathSorter = Objects.requireNonNull(sorter, "sorter");
         this.scriptCondition = scriptCondition;
-        this.preservedFile = preservedFile;
         if (scriptCondition == null && (pathConditions == null || pathConditions.length == 0)) {
             LOGGER.error("Missing Delete conditions: unconditional Delete not supported");
             throw new IllegalArgumentException("Unconditional Delete not supported");
         }
     }
 
-    /**
-     * Returns a copy of this action which never deletes the given file, even if the conditions accept it. This protects
-     * the file that an appender is writing to while this action runs.
-     *
-     * @param file the file to preserve
-     * @return a copy of this action which preserves the file
-     * @since 2.27.0
-     */
-    public DeleteAction preserving(final Path file) {
-        final List<PathCondition> conditions = getPathConditions();
-        return new DeleteAction(
-                getBasePathString(),
-                getOptions().contains(FileVisitOption.FOLLOW_LINKS),
-                getMaxDepth(),
-                testMode,
-                pathSorter,
-                conditions.toArray(PathCondition.EMPTY_ARRAY),
-                scriptCondition,
-                getStrSubstitutor(),
-                Objects.requireNonNull(file, "file"));
-    }
-
     private boolean isPreserved(final Path path) throws IOException {
-        if (preservedFile == null || !Files.exists(path) || !Files.exists(preservedFile)) {
-            return false;
-        }
-        final boolean preserved = Files.isSameFile(path, preservedFile);
+        final boolean preserved = PreservedFile.matches(path);
         if (preserved) {
             LOGGER.debug("Not deleting {}: it is being written to", path);
         }

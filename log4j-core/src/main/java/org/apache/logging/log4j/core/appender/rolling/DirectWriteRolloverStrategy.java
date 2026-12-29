@@ -35,6 +35,7 @@ import org.apache.logging.log4j.core.appender.rolling.action.FileRenameAction;
 import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
 import org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.internal.CompressActionSupport;
+import org.apache.logging.log4j.core.appender.rolling.action.internal.PreservedFile;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
@@ -503,7 +504,7 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
         // Fixes the name of the next file before any asynchronous action can change the content of its directory.
         final Path nextFile = Paths.get(getCurrentFileName(manager));
         return actions.stream()
-                .map(action -> action instanceof DeleteAction ? ((DeleteAction) action).preserving(nextFile) : action)
+                .map(action -> action instanceof DeleteAction ? PreservedFile.during(action, nextFile) : action)
                 .collect(Collectors.toList());
     }
 

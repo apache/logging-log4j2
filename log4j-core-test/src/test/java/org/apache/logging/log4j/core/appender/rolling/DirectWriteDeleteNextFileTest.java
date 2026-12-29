@@ -90,6 +90,9 @@ class DirectWriteDeleteNextFileTest {
             assertFalse(Files.exists(previous), "a closed file which matches is deleted");
             assertTrue(Files.exists(other), "a file which does not match is kept");
             assertEquals(next, Paths.get(manager.getFileName()), "the index does not go back");
+
+            delete.execute();
+            assertFalse(Files.exists(next), "the file is only preserved during the rollover action");
         } finally {
             manager.close();
         }
