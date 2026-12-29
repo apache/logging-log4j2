@@ -476,6 +476,7 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
                     .setMaxDepth(1)
                     .setPathConditions(PathCondition.EMPTY_ARRAY)
                     .setSubst(getStrSubstitutor())
+                    .setResolveLookupsInBasePath(false)
                     .setFilePermissions(manager.getFilePermissions())
                     .setFileOwner(manager.getFileOwner())
                     .setFileGroup(manager.getFileGroup())

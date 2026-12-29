@@ -126,4 +126,31 @@ class PosixViewAttributeActionTest {
                 PosixFilePermissions.toString(Files.getPosixFilePermissions(regularFile)),
                 "a dangling link must not stop the scan");
     }
+
+    @Test
+    void testResolvedBasePathIsNotSubstitutedAgain(@TempDir final Path tempDir) throws Exception {
+        // A rolled file name that was already resolved from the file pattern can contain a lookup-like
+        // sequence; it must be used as-is instead of being substituted a second time.
+        final Path rolledFile = tempDir.resolve("app-${sys:java.version}.log.gz");
+        Files.write(rolledFile, "log".getBytes(StandardCharsets.UTF_8));
+        Files.setPosixFilePermissions(rolledFile, PosixFilePermissions.fromString("rw-------"));
+
+        final Configuration config = new BasicConfigurationFactory().new BasicConfiguration();
+        final PosixViewAttributeAction action = PosixViewAttributeAction.newBuilder()
+                .setBasePath(rolledFile.toString())
+                .setFollowLinks(false)
+                .setMaxDepth(1)
+                .setPathConditions(PathCondition.EMPTY_ARRAY)
+                .setConfiguration(config)
+                .setResolveLookupsInBasePath(false)
+                .setFilePermissionsString("rw-rw-rw-")
+                .build();
+
+        action.execute();
+
+        assertEquals(
+                "rw-rw-rw-",
+                PosixFilePermissions.toString(Files.getPosixFilePermissions(rolledFile)),
+                "file with a lookup-like name should have been updated");
+    }
 }
