@@ -448,6 +448,21 @@ an additional <strong>Log4j Web</strong> artifact is provided.</p>
 </div>
 <div class="sect2">
 <h3 id="log4j-jakarta-web-installation"><a class="anchor" href="#log4j-jakarta-web-installation"></a>Installation</h3>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Spring Boot applications do not require Log4j Web because Spring Boot provides its own logging lifecycle integration.
+See <a href="manual/installation.html#impl-core-spring-boot" class="xref page">Installing Log4j Core for Spring Boot applications</a>.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>To install Log4j Web in your web application, you need to add it as a runtime dependency:</p>
 </div>
@@ -670,7 +685,14 @@ These configuration options should be specified as
 </tbody>
 </table>
 <div class="paragraph">
-<p>If set to <code>true</code>, the <code>Log4jServletContextListener</code> will not register a <code>Log4jServletContextListener</code> to handle the web application shut down.</p>
+<p>If set to <code>true</code>, the <code>Log4jServletContainerInitializer</code> will not register a <code>Log4jServletContextListener</code> to shut down Log4j when the web application stops.
+Automatic initialization remains enabled.</p>
+</div>
+<div class="paragraph">
+<p>You must arrange for Log4j to shut down, for example by registering
+<code>org.apache.logging.log4j.web.Log4jShutdownOnContextDestroyedListener</code>
+as the first listener in <code>web.xml</code>.
+Do not register <code>Log4jServletContextListener</code> when this parameter is <code>true</code>.</p>
 </div>
 </div>
 <div class="sect3">
