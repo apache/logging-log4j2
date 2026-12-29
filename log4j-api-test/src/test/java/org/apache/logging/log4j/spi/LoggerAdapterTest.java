@@ -19,10 +19,14 @@ package org.apache.logging.log4j.spi;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.simple.SimpleLoggerContext;
@@ -129,6 +133,51 @@ class LoggerAdapterTest {
         public void shutdown() {
             listener.contextShutdown(this);
         }
+    }
+
+    private static class ShutdownEnabledLoggerContext extends TestLoggerContext
+            implements LoggerContextShutdownEnabled {
+        private final List<LoggerContextShutdownAware> listeners = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void addShutdownListener(final LoggerContextShutdownAware listener) {
+            listeners.add(listener);
+        }
+
+        @Override
+        public List<LoggerContextShutdownAware> getListeners() {
+            return listeners;
+        }
+    }
+
+    @Test
+    void closeRemovesShutdownListener() {
+        final ShutdownEnabledLoggerContext context = new ShutdownEnabledLoggerContext();
+        final TestLoggerAdapter adapter = new TestLoggerAdapter();
+        final TestLoggerAdapter otherAdapter = new TestLoggerAdapter();
+        adapter.getLoggersInContext(context);
+        otherAdapter.getLoggersInContext(context);
+        assertEquals(Arrays.asList(adapter, otherAdapter), context.getListeners());
+
+        adapter.close();
+        assertEquals(Collections.singletonList(otherAdapter), context.getListeners());
+
+        // The adapter registers again if it is used after close()
+        adapter.getLoggersInContext(context);
+        assertEquals(Arrays.asList(otherAdapter, adapter), context.getListeners());
+    }
+
+    @Test
+    void closeRemovesShutdownListenerOfReusedContext() {
+        final ShutdownEnabledLoggerContext context = new ShutdownEnabledLoggerContext();
+        final TestLoggerAdapter adapter = new TestLoggerAdapter();
+        adapter.getLoggersInContext(context);
+        adapter.contextShutdown(context);
+        adapter.getLoggersInContext(context);
+        assertEquals(Arrays.asList(adapter, adapter), context.getListeners());
+
+        adapter.close();
+        assertEquals(Collections.emptyList(), context.getListeners());
     }
 
     @Test
