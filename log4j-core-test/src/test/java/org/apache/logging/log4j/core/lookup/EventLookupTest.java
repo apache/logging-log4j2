@@ -17,10 +17,12 @@
 package org.apache.logging.log4j.core.lookup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.MarkerManager;
+import org.apache.logging.log4j.core.AbstractLogEvent;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
 import org.apache.logging.log4j.message.SimpleMessage;
@@ -62,6 +64,24 @@ class EventLookupTest {
                 .build();
         final String value = strLookup.lookup(event, "Message");
         assertEquals(msg, value);
+    }
+
+    @Test
+    void testLookupEventMessageWithNullMessage() {
+        final LogEvent event = Log4jLogEvent.newBuilder()
+                .setLoggerName(this.getClass().getName())
+                .setLoggerFqcn("org.apache.logging.log4j.core.Logger")
+                .setLevel(Level.INFO)
+                .build();
+        final String value = strLookup.lookup(event, "Message");
+        assertNull(value);
+        assertEquals(Level.INFO.toString(), strLookup.lookup(event, "Level"));
+    }
+
+    @Test
+    void testLookupEventLevelWithNullLevel() {
+        final LogEvent event = new AbstractLogEvent() {};
+        assertNull(strLookup.lookup(event, "Level"));
     }
 
     @Test
