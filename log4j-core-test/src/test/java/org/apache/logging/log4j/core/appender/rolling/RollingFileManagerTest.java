@@ -292,6 +292,70 @@ class RollingFileManagerTest {
         assertEquals(testContent, new String(Files.readAllBytes(file.toPath()), StandardCharsets.US_ASCII));
     }
 
+    @Test
+    @Issue("https://github.com/apache/logging-log4j2/issues/4574")
+    void testWriteRecoversAfterTransientRolloverReopenFailure(@TempDir final File tempDir) throws IOException {
+        final File activeFile = new File(tempDir, "app.log");
+        final File archivedFile = new File(tempDir, "app-1.log");
+        // Simulate a transient failure to reopen the active file after rollover:
+        // the synchronous action archives the active file and leaves a directory
+        // in its place, so creating the new active file fails.
+        class BlockingSynchronousAction extends AbstractAction {
+            @Override
+            public boolean execute() throws IOException {
+                Files.move(activeFile.toPath(), archivedFile.toPath());
+                Files.createDirectory(activeFile.toPath());
+                return true;
+            }
+        }
+        class BlockingSynchronousStrategy implements RolloverStrategy {
+            @Override
+            public RolloverDescription rollover(final RollingFileManager manager) throws SecurityException {
+                return new RolloverDescriptionImpl(manager.getFileName(), false, new BlockingSynchronousAction(), null);
+            }
+        }
+
+        final Configuration configuration = new NullConfiguration();
+        final RollingFileManager manager = RollingFileManager.getFileManager(
+                activeFile.getAbsolutePath(),
+                new File(tempDir, "app-%i.log").getAbsolutePath(),
+                true,
+                false,
+                OnStartupTriggeringPolicy.createPolicy(1),
+                new BlockingSynchronousStrategy(),
+                null,
+                PatternLayout.createDefaultLayout(),
+                0,
+                true,
+                false,
+                null,
+                null,
+                null,
+                configuration);
+        assertNotNull(manager);
+        try {
+            manager.initialize();
+            final String before = "before";
+            manager.writeToDestination(before.getBytes(StandardCharsets.US_ASCII), 0, before.length());
+
+            // Rollover archives the file, but reopening the active file fails
+            // because a directory occupies its path.
+            manager.rollover();
+            assertTrue(activeFile.isDirectory());
+
+            // Once the transient failure is gone, the next write must reopen the
+            // active file instead of writing to the stream closed by the rollover.
+            assertTrue(activeFile.delete());
+            final String after = "after";
+            manager.writeToDestination(after.getBytes(StandardCharsets.US_ASCII), 0, after.length());
+            manager.flush();
+            assertEquals(after, new String(Files.readAllBytes(activeFile.toPath()), StandardCharsets.US_ASCII));
+            assertEquals(before, new String(Files.readAllBytes(archivedFile.toPath()), StandardCharsets.US_ASCII));
+        } finally {
+            manager.close();
+        }
+    }
+
     @UsingStatusListener
     @ParameterizedTest
     @CsvSource({
