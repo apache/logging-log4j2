@@ -46,6 +46,7 @@ import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.ConfigurationFactory;
 import org.apache.logging.log4j.core.config.ConfigurationSource;
 import org.apache.logging.log4j.core.config.Configurator;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.core.test.appender.ListAppender;
 import org.apache.logging.log4j.test.TestProperties;
 import org.apache.logging.log4j.test.junit.SetTestProperty;
@@ -226,6 +227,29 @@ class MutableThreadContextMapFilterTest implements MutableThreadContextMapFilter
             lock.unlock();
         }
         assertThat(exception).as("Asynchronous exception").isNull();
+    }
+
+    @Test
+    void stop_works_when_polling_is_disabled(@TempDir Path dir) throws Exception {
+        Path testConfig = dir.resolve(FILE_NAME);
+        Files.write(testConfig, FILTER_CONFIG);
+        DefaultConfiguration configuration = new DefaultConfiguration();
+        // `pollInterval` is not set: polling is disabled by default
+        configuration.addFilter(MutableThreadContextMapFilter.newBuilder()
+                .setConfiguration(configuration)
+                .setConfigLocation(testConfig.toString())
+                .build());
+        ListAppender app = new ListAppender("LIST");
+        configuration.addAppender(app);
+        configuration.start();
+        assertThat(configuration.getFilter().isStarted()).isTrue();
+        assertThat(app.isStarted()).isTrue();
+
+        configuration.stop();
+
+        assertThat(configuration.getFilter().isStopped()).isTrue();
+        assertThat(app.isStopped()).isTrue();
+        assertThat(configuration.isStopped()).isTrue();
     }
 
     @Override

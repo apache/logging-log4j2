@@ -107,7 +107,7 @@ public class MutableThreadContextMapFilter extends AbstractFilter {
 
     @Override
     public boolean stop(final long timeout, final TimeUnit timeUnit) {
-        future.cancel(true);
+        stop(future);
         return super.stop(timeout, timeUnit);
     }
 
