@@ -57,6 +57,12 @@ public class DatagramOutputStream extends OutputStream {
 
     private long droppedLength;
 
+    /**
+     * Number of leading bytes of {@link #data} that are the layout header: either written by
+     * {@code OutputStreamManager} when the stream is created, or queued by {@link #flush()} for the next datagram.
+     */
+    private int queuedHeaderLength;
+
     private final byte[] header;
     private final byte[] footer;
 
@@ -81,6 +87,9 @@ public class DatagramOutputStream extends OutputStream {
 
     @Override
     public synchronized void write(final byte[] bytes, final int offset, final int length) throws IOException {
+        if (isLayoutHeader(bytes, offset, length)) {
+            queuedHeaderLength = length;
+        }
         copy(bytes, offset, length);
     }
 
@@ -97,7 +106,7 @@ public class DatagramOutputStream extends OutputStream {
     @Override
     public synchronized void flush() throws IOException {
         try {
-            if (this.data.size() > 0 || droppedLength > 0) {
+            if (hasPayload()) {
                 if (this.datagramSocket != null && this.inetAddress == null) {
                     this.inetAddress = resolveHost();
                 }
@@ -122,6 +131,7 @@ public class DatagramOutputStream extends OutputStream {
             if (header != null) {
                 copy(header, 0, header.length);
             }
+            queuedHeaderLength = data.size();
         }
     }
 
@@ -134,6 +144,26 @@ public class DatagramOutputStream extends OutputStream {
             datagramSocket.close();
             datagramSocket = null;
         }
+    }
+
+    private boolean hasPayload() {
+        return data.size() > queuedHeaderLength || droppedLength > 0;
+    }
+
+    /**
+     * {@code OutputStreamManager} writes the layout header through {@link #write(byte[], int, int)} when the
+     * stream is created, before any event, so those bytes are not payload either.
+     */
+    private boolean isLayoutHeader(final byte[] bytes, final int offset, final int length) {
+        if (header == null || length == 0 || length != header.length || data.size() > 0 || droppedLength > 0) {
+            return false;
+        }
+        for (int i = 0; i < length; i++) {
+            if (bytes[offset + i] != header[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private InetAddress resolveHost() {
