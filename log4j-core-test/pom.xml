@@ -536,6 +536,18 @@
                   </jdkToolchain>
                 </configuration>
               </execution>
+              <execution>
+                <!-- Runs tests requiring Java 16+ on the build JDK, since `default-test` runs on Java 8 in CI. -->
+                <id>test-java16</id>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <includes>
+                    <include>**/PluginBuilderTest.java</include>
+                  </includes>
+                </configuration>
+              </execution>
             </executions>
           </plugin>
         </plugins>
