@@ -128,11 +128,14 @@ public class DatagramOutputStream extends OutputStream {
     @Override
     public synchronized void close() throws IOException {
         if (datagramSocket != null) {
-            if (data.size() > 0 || droppedLength > 0) {
-                flush();
+            try {
+                if (data.size() > 0 || droppedLength > 0) {
+                    flush();
+                }
+            } finally {
+                datagramSocket.close();
+                datagramSocket = null;
             }
-            datagramSocket.close();
-            datagramSocket = null;
         }
     }
 
