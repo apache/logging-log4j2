@@ -20,11 +20,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.apache.logging.log4j.core.Core;
 import org.apache.logging.log4j.core.appender.rolling.action.Action;
 import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
@@ -32,6 +34,7 @@ import org.apache.logging.log4j.core.appender.rolling.action.FileRenameAction;
 import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
 import org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.internal.CompressActionSupport;
+import org.apache.logging.log4j.core.appender.rolling.action.internal.PreservedFile;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
@@ -484,8 +487,24 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
             compressAction = new CompositeAction(Arrays.asList(compressAction, posixAttributeViewAction), false);
         }
 
-        final Action asyncAction = merge(compressAction, customActions, stopCustomActionsOnError);
+        final Action asyncAction =
+                merge(compressAction, preserveNextFile(manager, customActions), stopCustomActionsOnError);
         return new RolloverDescriptionImpl(sourceName, false, null, asyncAction);
+    }
+
+    /**
+     * Keeps the deletions of the custom actions away from the file that follows this rollover: they run asynchronously,
+     * while that file is being written. Every action is wrapped, since any of them may contain a delete action.
+     */
+    private List<Action> preserveNextFile(final RollingFileManager manager, final List<Action> actions) {
+        if (actions.isEmpty()) {
+            return actions;
+        }
+        // Fixes the name of the next file before any asynchronous action can change the content of its directory.
+        final Path nextFile = Paths.get(getCurrentFileName(manager));
+        return actions.stream()
+                .map(action -> PreservedFile.during(action, nextFile))
+                .collect(Collectors.toList());
     }
 
     @Override

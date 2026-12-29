@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import org.apache.logging.log4j.core.Core;
+import org.apache.logging.log4j.core.appender.rolling.action.internal.PreservedFile;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
@@ -76,6 +77,14 @@ public class DeleteAction extends AbstractPathAction {
         }
     }
 
+    private boolean isPreserved(final Path path) throws IOException {
+        final boolean preserved = PreservedFile.matches(path);
+        if (preserved) {
+            LOGGER.debug("Not deleting {}: it is being written to", path);
+        }
+        return preserved;
+    }
+
     /*
      * (non-Javadoc)
      *
@@ -122,6 +131,9 @@ public class DeleteAction extends AbstractPathAction {
      * @throws IOException if a problem occurred deleting the file
      */
     protected void delete(final Path path) throws IOException {
+        if (isPreserved(path)) {
+            return;
+        }
         LOGGER.trace("Deleting {}", path);
         Files.deleteIfExists(path);
     }
@@ -179,7 +191,14 @@ public class DeleteAction extends AbstractPathAction {
 
     @Override
     protected FileVisitor<Path> createFileVisitor(final Path visitorBaseDir, final List<PathCondition> conditions) {
-        return new DeletingVisitor(visitorBaseDir, conditions, testMode);
+        return new DeletingVisitor(visitorBaseDir, conditions, testMode) {
+            @Override
+            protected void delete(final Path file) throws IOException {
+                if (!isPreserved(file)) {
+                    super.delete(file);
+                }
+            }
+        };
     }
 
     /**
