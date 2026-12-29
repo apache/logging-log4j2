@@ -704,7 +704,7 @@ public class LoggerContext extends AbstractLifeCycle
             map.putIfAbsent("contextName", contextName);
             config.start();
             this.configuration = config;
-            updateLoggers();
+            refreshLoggers(config);
             if (prev != null) {
                 prev.removeListener(this);
                 prev.stop();
@@ -841,8 +841,12 @@ public class LoggerContext extends AbstractLifeCycle
      */
     public void updateLoggers(final Configuration config) {
         final Configuration old = this.configuration;
-        loggerRegistry.getLoggers().forEach(logger -> logger.updateConfiguration(config));
+        refreshLoggers(config);
         firePropertyChangeEvent(new PropertyChangeEvent(this, PROPERTY_CONFIG, old, config));
+    }
+
+    private void refreshLoggers(final Configuration config) {
+        loggerRegistry.getLoggers().forEach(logger -> logger.updateConfiguration(config));
     }
 
     /**

@@ -19,10 +19,13 @@ package org.apache.logging.log4j.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.beans.PropertyChangeEvent;
+import java.util.ArrayList;
 import java.util.List;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.test.appender.ListAppender;
 import org.apache.logging.log4j.core.test.junit.LoggerContextSource;
@@ -65,5 +68,47 @@ class LoggerUpdateTest {
             assertSame(context, evt.getSource());
         });
         context.updateLoggers();
+    }
+
+    @Test
+    void setConfigurationFiresSingleEvent() {
+        try (final LoggerContext context = new LoggerContext("setConfigurationFiresSingleEvent")) {
+            final Configuration first = new DefaultConfiguration();
+            context.start(first);
+            final List<PropertyChangeEvent> events = new ArrayList<>();
+            context.addPropertyChangeListener(events::add);
+
+            final Configuration second = new DefaultConfiguration();
+            context.setConfiguration(second);
+
+            assertEquals(1, events.size(), () -> "Unexpected events: " + events);
+            assertConfigEvent(events.get(0), context, first, second);
+        }
+    }
+
+    @Test
+    void updateLoggersFiresSingleEvent() {
+        try (final LoggerContext context = new LoggerContext("updateLoggersFiresSingleEvent")) {
+            final Configuration config = new DefaultConfiguration();
+            context.start(config);
+            final List<PropertyChangeEvent> events = new ArrayList<>();
+            context.addPropertyChangeListener(events::add);
+
+            context.updateLoggers();
+
+            assertEquals(1, events.size(), () -> "Unexpected events: " + events);
+            assertConfigEvent(events.get(0), context, config, config);
+        }
+    }
+
+    private static void assertConfigEvent(
+            final PropertyChangeEvent event,
+            final LoggerContext context,
+            final Configuration oldConfig,
+            final Configuration newConfig) {
+        assertEquals(LoggerContext.PROPERTY_CONFIG, event.getPropertyName());
+        assertSame(context, event.getSource());
+        assertSame(oldConfig, event.getOldValue());
+        assertSame(newConfig, event.getNewValue());
     }
 }
