@@ -24,7 +24,7 @@
   <Loggers>
     <!-- tag::loggers[] -->
     <Root>
-      <Property name="client.address" value="$${web:request.remoteAddress}"/>
+      <Property name="event.time" value="$${date:HH:mm:ss}"/>
     </Root>
     <Logger name="org.hibernate">
       <Property name="subsystem" value="Database"/>
