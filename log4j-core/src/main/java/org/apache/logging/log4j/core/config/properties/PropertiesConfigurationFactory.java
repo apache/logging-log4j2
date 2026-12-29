@@ -43,13 +43,20 @@ public class PropertiesConfigurationFactory extends ConfigurationFactory {
     @Override
     public PropertiesConfiguration getConfiguration(
             final LoggerContext loggerContext, final ConfigurationSource source) {
+        return getConfiguration(loggerContext, source, PropertiesConfiguration.class);
+    }
+
+    PropertiesConfiguration getConfiguration(
+            final LoggerContext loggerContext,
+            final ConfigurationSource source,
+            final Class<? extends PropertiesConfiguration> type) {
         final Properties properties = new Properties();
         try (final InputStream configStream = source.getInputStream()) {
             properties.load(configStream);
         } catch (final IOException ioe) {
             throw new ConfigurationException("Unable to load " + source.toString(), ioe);
         }
-        return new PropertiesConfigurationBuilder()
+        return new PropertiesConfigurationBuilder(type)
                 .setConfigurationSource(source)
                 .setRootProperties(properties)
                 .setLoggerContext(loggerContext)

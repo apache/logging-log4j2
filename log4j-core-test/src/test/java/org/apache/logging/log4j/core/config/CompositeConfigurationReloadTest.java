@@ -110,11 +110,11 @@ class CompositeConfigurationReloadTest {
     }
 
     @Test
-    void prefersFactoryWhenItRecreatesTheSameConfigurationType() throws Exception {
+    void asksTheChildAndNotTheFactory() throws Exception {
         final ExampleConfigurationFactory exampleFactory = new ExampleConfigurationFactory();
         ConfigurationFactory.setConfigurationFactory(exampleFactory);
         final Path source = writeConfiguration("example", Level.INFO);
-        try (LoggerContext context = new LoggerContext("compositeReloadFactoryType")) {
+        try (LoggerContext context = new LoggerContext("compositeReloadChild")) {
             final ExampleConfiguration child = exampleFactory.createExampleConfiguration(context, source);
             final CompositeConfiguration original = new CompositeConfiguration(Arrays.asList(child));
             writeConfiguration("example", Level.WARN);
@@ -123,35 +123,8 @@ class CompositeConfigurationReloadTest {
             try {
                 assertNotSame(original, reconfigured);
                 assertTrue(reconfigured.toString().contains("ExampleConfiguration"));
-                assertEquals(2, exampleFactory.exampleConfigurationCount.get());
-                assertEquals(0, exampleFactory.childReconfigureCount.get());
-            } finally {
-                if (reconfigured != null) {
-                    reconfigured.stop();
-                }
-                child.stop();
-            }
-        }
-    }
-
-    @ParameterizedTest
-    @CsvSource({"false", "true"})
-    void fallsBackToChildWhenFactoryReturnsNullOrAnotherType(final boolean returnNull) throws Exception {
-        final ExampleConfigurationFactory exampleFactory = new ExampleConfigurationFactory();
-        ConfigurationFactory.setConfigurationFactory(exampleFactory);
-        final Path source = writeConfiguration("example", Level.INFO);
-        try (LoggerContext context = new LoggerContext("compositeReloadChildFallback")) {
-            final ExampleConfiguration child = exampleFactory.createExampleConfiguration(context, source);
-            final CompositeConfiguration original = new CompositeConfiguration(Arrays.asList(child));
-            exampleFactory.useExampleConfiguration = false;
-            exampleFactory.returnNull = returnNull;
-            writeConfiguration("example", Level.DEBUG);
-
-            final Configuration reconfigured = original.reconfigure();
-            try {
-                assertNotSame(original, reconfigured);
+                assertEquals(1, exampleFactory.exampleConfigurationCount.get());
                 assertEquals(1, exampleFactory.childReconfigureCount.get());
-                assertTrue(reconfigured.toString().contains("ExampleConfiguration"));
             } finally {
                 if (reconfigured != null) {
                     reconfigured.stop();
@@ -185,24 +158,11 @@ class CompositeConfigurationReloadTest {
 
         private final AtomicInteger exampleConfigurationCount = new AtomicInteger();
         private final AtomicInteger childReconfigureCount = new AtomicInteger();
-        private boolean useExampleConfiguration = true;
-        private boolean returnNull;
 
         @Override
         public Configuration getConfiguration(final LoggerContext loggerContext, final ConfigurationSource source) {
-            if (returnNull) {
-                try {
-                    source.getInputStream().close();
-                } catch (final IOException ignored) {
-                    // This test factory declines the source; it still owns the stream opened for it.
-                }
-                return null;
-            }
-            if (useExampleConfiguration) {
-                exampleConfigurationCount.incrementAndGet();
-                return new ExampleConfiguration(loggerContext, source, childReconfigureCount);
-            }
-            return super.getConfiguration(loggerContext, source);
+            exampleConfigurationCount.incrementAndGet();
+            return new ExampleConfiguration(loggerContext, source, childReconfigureCount);
         }
 
         private ExampleConfiguration createExampleConfiguration(final LoggerContext context, final Path source)

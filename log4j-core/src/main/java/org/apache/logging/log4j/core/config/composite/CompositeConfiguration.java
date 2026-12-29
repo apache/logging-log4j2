@@ -158,24 +158,10 @@ public class CompositeConfiguration extends AbstractConfiguration implements Rec
             final ConfigurationSource source = config.getConfigurationSource();
             final URI sourceURI = source.getURI();
             Configuration currentConfig = config;
-            if (sourceURI != null) {
-                final Configuration factoryConfig =
-                        factory.getConfiguration(getLoggerContext(), config.getName(), sourceURI);
-                if (factoryConfig != null && factoryConfig.getClass() == config.getClass()) {
-                    currentConfig = factoryConfig;
-                } else if (config instanceof Reconfigurable) {
-                    try {
-                        currentConfig = ((Reconfigurable) config).reconfigure();
-                    } finally {
-                        if (factoryConfig != null && currentConfig != factoryConfig) {
-                            factoryConfig.stop();
-                        }
-                    }
-                } else {
-                    currentConfig = factoryConfig;
-                }
-            } else if (config instanceof Reconfigurable) {
+            if (config instanceof Reconfigurable) {
                 currentConfig = ((Reconfigurable) config).reconfigure();
+            } else if (sourceURI != null) {
+                currentConfig = factory.getConfiguration(getLoggerContext(), config.getName(), sourceURI);
             } else {
                 LOGGER.warn(
                         "Unable to determine URI for configuration {}, changes to it will be ignored",

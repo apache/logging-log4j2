@@ -20,6 +20,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.ConfigurationSource;
@@ -43,10 +44,27 @@ public class YamlConfiguration extends JsonConfiguration {
             if (source == null) {
                 return null;
             }
-            return new YamlConfiguration(getLoggerContext(), source);
+            return newInstance(source);
         } catch (final IOException ex) {
             LOGGER.error("Cannot locate file {}", getConfigurationSource(), ex);
         }
         return null;
+    }
+
+    private Configuration newInstance(final ConfigurationSource source) {
+        if (getClass() != YamlConfiguration.class) {
+            try {
+                final Constructor<? extends YamlConfiguration> constructor =
+                        getClass().getDeclaredConstructor(LoggerContext.class, ConfigurationSource.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(getLoggerContext(), source);
+            } catch (final ReflectiveOperationException | RuntimeException ex) {
+                LOGGER.debug(
+                        "Unable to create a new {}, using YamlConfiguration instead",
+                        getClass().getName(),
+                        ex);
+            }
+        }
+        return new YamlConfiguration(getLoggerContext(), source);
     }
 }

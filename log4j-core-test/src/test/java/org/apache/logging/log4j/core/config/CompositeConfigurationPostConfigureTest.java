@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
@@ -93,6 +93,24 @@ public class CompositeConfigurationPostConfigureTest {
         }
     }
 
+    private static final class SubclassConfiguration extends XmlConfiguration {
+
+        SubclassConfiguration(final LoggerContext ctx, final ConfigurationSource source) {
+            super(ctx, source);
+        }
+
+        @Override
+        public String toString() {
+            return "SubclassConfiguration";
+        }
+    }
+
+    private static final class OtherConstructorConfiguration extends XmlConfiguration {
+        OtherConstructorConfiguration(final LoggerContext ctx, final ConfigurationSource source, final String label) {
+            super(ctx, source);
+        }
+    }
+
     private static ConfigurationSource streamSource() throws Exception {
         return new ConfigurationSource(new ByteArrayInputStream(XML));
     }
@@ -154,25 +172,33 @@ public class CompositeConfigurationPostConfigureTest {
     }
 
     @Test
-    public void stopsUnusedFactoryConfiguration() throws Exception {
-        final LoggerContext ctx = new LoggerContext("unusedFactory");
-        final CompositeConfiguration composite = fileComposite(ctx);
-        final ConfigurationFactory original = ConfigurationFactory.getInstance();
-        final ConfigurationFactory factory = mock(ConfigurationFactory.class);
-        final Configuration unused = mock(Configuration.class);
-        final java.net.URI uri = tempDir.resolve("configuration.xml").toUri();
-        when(factory.getConfiguration(
-                        org.mockito.ArgumentMatchers.eq(ctx),
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.eq(uri)))
-                .thenReturn(unused);
-        ConfigurationFactory.setConfigurationFactory(factory);
-        try {
-            assertNotNull(composite.reconfigure());
-            verify(unused, org.mockito.Mockito.times(2)).stop();
-        } finally {
-            ConfigurationFactory.setConfigurationFactory(original);
-        }
+    public void subclassWithoutReconfigureKeepsItsClassOnFileReload() throws Exception {
+        final LoggerContext ctx = new LoggerContext("subclassFileReload");
+        final Path file = tempDir.resolve("subclass.xml");
+        Files.write(file, XML);
+        final XmlConfiguration child = new SubclassConfiguration(ctx, ConfigurationSource.fromUri(file.toUri()));
+        final CompositeConfiguration composite = new CompositeConfiguration(Arrays.asList(child));
+
+        final Configuration reconfigured = composite.reconfigure();
+        assertNotNull(reconfigured, "reconfigure() returned null");
+        assertNotSame(composite, reconfigured);
+        assertTrue(reconfigured.toString().contains("SubclassConfiguration"), reconfigured.toString());
+    }
+
+    @Test
+    public void subclassWithoutReconfigureKeepsItsClassOnStreamReload() throws Exception {
+        final LoggerContext ctx = new LoggerContext("subclassStreamReload");
+        final XmlConfiguration child = new SubclassConfiguration(ctx, streamSource());
+
+        assertSame(SubclassConfiguration.class, child.reconfigure().getClass());
+    }
+
+    @Test
+    public void subclassWithAnotherConstructorBecomesXmlConfiguration() throws Exception {
+        final LoggerContext ctx = new LoggerContext("subclassOtherConstructor");
+        final XmlConfiguration child = new OtherConstructorConfiguration(ctx, streamSource(), "other");
+
+        assertSame(XmlConfiguration.class, child.reconfigure().getClass());
     }
 
     @Test

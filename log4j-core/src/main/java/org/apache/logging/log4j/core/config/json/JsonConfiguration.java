@@ -23,6 +23,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -132,11 +133,28 @@ public class JsonConfiguration extends AbstractConfiguration implements Reconfig
             if (source == null) {
                 return null;
             }
-            return new JsonConfiguration(getLoggerContext(), source);
+            return newInstance(source);
         } catch (final IOException ex) {
             LOGGER.error("Cannot locate file {}", getConfigurationSource(), ex);
         }
         return null;
+    }
+
+    private Configuration newInstance(final ConfigurationSource source) {
+        if (getClass() != JsonConfiguration.class) {
+            try {
+                final Constructor<? extends JsonConfiguration> constructor =
+                        getClass().getDeclaredConstructor(LoggerContext.class, ConfigurationSource.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(getLoggerContext(), source);
+            } catch (final ReflectiveOperationException | RuntimeException ex) {
+                LOGGER.debug(
+                        "Unable to create a new {}, using JsonConfiguration instead",
+                        getClass().getName(),
+                        ex);
+            }
+        }
+        return new JsonConfiguration(getLoggerContext(), source);
     }
 
     private Node constructNode(final String name, final Node parent, final JsonNode jsonNode) {

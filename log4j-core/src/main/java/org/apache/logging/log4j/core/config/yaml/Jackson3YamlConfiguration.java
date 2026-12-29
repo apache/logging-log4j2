@@ -19,6 +19,7 @@ package org.apache.logging.log4j.core.config.yaml;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -133,11 +134,28 @@ public class Jackson3YamlConfiguration extends AbstractConfiguration implements 
             if (source == null) {
                 return null;
             }
-            return new Jackson3YamlConfiguration(getLoggerContext(), source);
+            return newInstance(source);
         } catch (final IOException ex) {
             LOGGER.error("Cannot locate file {}", getConfigurationSource(), ex);
         }
         return null;
+    }
+
+    private Configuration newInstance(final ConfigurationSource source) {
+        if (getClass() != Jackson3YamlConfiguration.class) {
+            try {
+                final Constructor<? extends Jackson3YamlConfiguration> constructor =
+                        getClass().getDeclaredConstructor(LoggerContext.class, ConfigurationSource.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(getLoggerContext(), source);
+            } catch (final ReflectiveOperationException | RuntimeException ex) {
+                LOGGER.debug(
+                        "Unable to create a new {}, using Jackson3YamlConfiguration instead",
+                        getClass().getName(),
+                        ex);
+            }
+        }
+        return new Jackson3YamlConfiguration(getLoggerContext(), source);
     }
 
     private Node constructNode(final String name, final Node parent, final JsonNode jsonNode) {
