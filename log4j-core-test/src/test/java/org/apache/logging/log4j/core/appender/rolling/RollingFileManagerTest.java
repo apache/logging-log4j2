@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -35,6 +36,7 @@ import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipInputStream;
@@ -58,6 +60,69 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junitpioneer.jupiter.Issue;
 
 class RollingFileManagerTest {
+
+    @Test
+    @Issue("https://github.com/apache/logging-log4j2/issues/4574")
+    void testReopensFileAfterRolloverOpenFailure(@TempDir final Path tempDir) throws IOException {
+        final File file = tempDir.resolve("reopen.log").toFile();
+        final String initialContent = "initial";
+        final String recoveredContent = "recovered";
+        final RolloverStrategy strategy = manager -> new RolloverDescriptionImpl(
+                manager.getFileName(),
+                false,
+                new AbstractAction() {
+                    @Override
+                    public boolean execute() {
+                        return true;
+                    }
+                },
+                null);
+        class FailingReopenManager extends RollingFileManager {
+            private boolean failNextOpen = true;
+
+            FailingReopenManager() throws IOException {
+                super(
+                        null,
+                        file.getAbsolutePath(),
+                        file.getAbsolutePath() + ".%i",
+                        new FileOutputStream(file, true),
+                        true,
+                        false,
+                        0,
+                        System.currentTimeMillis(),
+                        NoOpTriggeringPolicy.INSTANCE,
+                        strategy,
+                        null,
+                        PatternLayout.createDefaultLayout(),
+                        null,
+                        null,
+                        null,
+                        false,
+                        ByteBuffer.allocate(256));
+            }
+
+            @Override
+            protected OutputStream createOutputStream() throws IOException {
+                if (failNextOpen) {
+                    failNextOpen = false;
+                    throw new IOException("Simulated transient failure");
+                }
+                return super.createOutputStream();
+            }
+        }
+
+        try (final FailingReopenManager manager = new FailingReopenManager()) {
+            manager.writeToDestination(initialContent.getBytes(StandardCharsets.US_ASCII), 0, initialContent.length());
+            manager.rollover();
+            manager.writeToDestination(
+                    recoveredContent.getBytes(StandardCharsets.US_ASCII), 0, recoveredContent.length());
+            assertEquals(file.length(), manager.getFileSize());
+        }
+
+        try (final Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.US_ASCII)) {
+            assertEquals(initialContent + recoveredContent, IOUtils.toString(reader));
+        }
+    }
 
     @ParameterizedTest
     @CsvSource({
