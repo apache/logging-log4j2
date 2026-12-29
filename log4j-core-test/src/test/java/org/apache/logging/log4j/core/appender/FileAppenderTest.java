@@ -19,6 +19,7 @@ package org.apache.logging.log4j.core.appender;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
@@ -28,6 +29,7 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +47,7 @@ import org.apache.logging.log4j.message.SimpleMessage;
 import org.apache.logging.log4j.test.junit.CleanUpFiles;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -96,6 +99,67 @@ class FileAppenderTest {
             appender.stop();
         }
         assertNotEquals(createOnDemand, Files.exists(PATH));
+    }
+
+    @Test
+    void repeatedStopKeepsSharedFileOpen() throws Exception {
+        final FileAppender first = createMessageAppender("first", false);
+        final FileAppender second = createMessageAppender("second", false);
+        try {
+            first.start();
+            second.start();
+            second.append(createMessageEvent("before"));
+
+            first.stop();
+            first.stop();
+
+            second.append(createMessageEvent("after"));
+            assertEquals(Arrays.asList("before", "after"), Files.readAllLines(PATH));
+        } finally {
+            second.stop();
+        }
+        assertFalse(AbstractManager.hasManager(FILE_NAME), "The last appender should release the manager");
+    }
+
+    @Test
+    void stopWithoutStartReleasesManager() {
+        final FileAppender appender = createMessageAppender("test", false);
+        assertTrue(AbstractManager.hasManager(FILE_NAME));
+
+        appender.stop();
+
+        assertFalse(AbstractManager.hasManager(FILE_NAME));
+    }
+
+    @Test
+    void stopAfterRestartClosesFile() throws Exception {
+        final FileAppender appender = createMessageAppender("test", true);
+        appender.start();
+        appender.stop();
+
+        appender.start();
+        appender.append(createMessageEvent("restarted"));
+        appender.stop();
+
+        assertEquals(Arrays.asList("restarted"), Files.readAllLines(PATH));
+        assertThrows(AppenderLoggingException.class, () -> appender.append(createMessageEvent("closed")));
+    }
+
+    private static FileAppender createMessageAppender(final String name, final boolean createOnDemand) {
+        return FileAppender.newBuilder()
+                .setFileName(FILE_NAME)
+                .setName(name)
+                .setIgnoreExceptions(false)
+                .setLayout(PatternLayout.newBuilder().setPattern("%m%n").build())
+                .setCreateOnDemand(createOnDemand)
+                .build();
+    }
+
+    private static LogEvent createMessageEvent(final String message) {
+        return Log4jLogEvent.newBuilder()
+                .setLevel(Level.INFO)
+                .setMessage(new SimpleMessage(message))
+                .build();
     }
 
     private static PatternLayout createPatternLayout() {
