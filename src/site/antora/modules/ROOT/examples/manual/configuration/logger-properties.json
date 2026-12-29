@@ -5,8 +5,8 @@
       // tag::loggers[]
       "Root": {
         "Property": {
-          "name": "client.address",
-          "value": "$${web:request.remoteAddress}"
+          "name": "event.date",
+          "value": "$${date:yyyy-MM-dd}"
         }
       },
       "Logger": [
