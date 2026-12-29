@@ -19,10 +19,14 @@ package org.apache.logging.log4j.core.appender.rolling.action.internal;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import org.apache.logging.log4j.core.appender.rolling.action.AbstractAction;
 import org.apache.logging.log4j.core.appender.rolling.action.Action;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class PreservedFileTest {
 
@@ -31,6 +35,31 @@ class PreservedFileTest {
         public boolean execute() {
             return true;
         }
+    }
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void aMissingFileMatchesNothing() throws IOException {
+        final Path existing = Files.createFile(dir.resolve("existing.log"));
+        final Path missing = dir.resolve("missing.log");
+
+        assertFalse(matchesWhilePreserving(missing, existing), "the preserved file does not exist yet");
+        assertFalse(matchesWhilePreserving(existing, missing), "the tested file does not exist");
+        assertTrue(matchesWhilePreserving(existing, existing));
+    }
+
+    private static boolean matchesWhilePreserving(final Path preserved, final Path tested) throws IOException {
+        return PreservedFile.during(
+                        new AbstractAction() {
+                            @Override
+                            public boolean execute() throws IOException {
+                                return PreservedFile.matches(tested);
+                            }
+                        },
+                        preserved)
+                .execute();
     }
 
     @Test

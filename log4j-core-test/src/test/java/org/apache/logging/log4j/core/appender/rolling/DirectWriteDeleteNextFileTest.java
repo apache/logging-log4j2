@@ -30,37 +30,63 @@ import org.apache.logging.log4j.core.appender.rolling.action.CompositeAction;
 import org.apache.logging.log4j.core.appender.rolling.action.DeleteAction;
 import org.apache.logging.log4j.core.appender.rolling.action.IfFileName;
 import org.apache.logging.log4j.core.appender.rolling.action.PathCondition;
+import org.apache.logging.log4j.core.appender.rolling.action.ScriptCondition;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.core.layout.PatternLayout;
+import org.apache.logging.log4j.core.script.Script;
+import org.apache.logging.log4j.core.util.Constants;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junitpioneer.jupiter.SetSystemProperty;
 
 /**
  * The delete actions of a direct write strategy run asynchronously, after the next file has been created.
  */
+@SetSystemProperty(key = Constants.SCRIPT_LANGUAGES, value = "groovy")
 class DirectWriteDeleteNextFileTest {
+
+    private enum Setup {
+        PATH_CONDITION,
+        NESTED,
+        SCRIPT_CONDITION
+    }
 
     @TempDir
     Path dir;
 
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void deleteActionKeepsTheFileBeingWritten(final boolean nested) throws IOException {
+    @EnumSource(Setup.class)
+    @Tag("groovy")
+    void deleteActionKeepsTheFileBeingWritten(final Setup setup) throws IOException {
         final Configuration config = new DefaultConfiguration();
+        config.initialize(); // creates the ScriptManager
+        final boolean scripted = setup == Setup.SCRIPT_CONDITION;
+        final ScriptCondition script = scripted
+                ? ScriptCondition.createCondition(
+                        new Script(
+                                "select",
+                                "groovy",
+                                "pathList.findAll { it.path.fileName.toString().startsWith('test-') }"),
+                        config)
+                : null;
         final DeleteAction delete = DeleteAction.createDeleteAction(
                 dir.toString(),
                 false,
                 1,
                 false,
                 null,
-                new PathCondition[] {IfFileName.createNameCondition("test-*.log", null)},
-                null,
+                scripted
+                        ? PathCondition.EMPTY_ARRAY
+                        : new PathCondition[] {IfFileName.createNameCondition("test-*.log", null)},
+                script,
                 config);
         final DirectWriteRolloverStrategy strategy = DirectWriteRolloverStrategy.newBuilder()
-                .setCustomActions(
-                        new Action[] {nested ? new CompositeAction(Collections.singletonList(delete), false) : delete})
+                .setCustomActions(new Action[] {
+                    setup == Setup.NESTED ? new CompositeAction(Collections.singletonList(delete), false) : delete
+                })
                 .setConfig(config)
                 .build();
         final RollingFileManager manager = RollingFileManager.getFileManager(
@@ -86,7 +112,6 @@ class DirectWriteDeleteNextFileTest {
             final Path other = Files.createFile(dir.resolve("other.log"));
 
             final RolloverDescription description = strategy.rollover(manager);
-            // What the manager does next, possibly before the asynchronous action runs.
             final Path next = Paths.get(manager.getFileName());
             Files.write(next, new byte[] {'b'});
             description.getAsynchronous().execute();
