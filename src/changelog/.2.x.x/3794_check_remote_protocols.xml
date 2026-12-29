@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns="https://logging.apache.org/xml/ns"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+           https://logging.apache.org/xml/ns
+           https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
+       type="fixed">
+  <issue id="3794" link="https://github.com/apache/logging-log4j2/issues/3794"/>
+  <description format="asciidoc">
+    Apply `log4j2.configurationAllowedProtocols` to `ftp:` URLs and to the protocol used to retrieve the JAR file of a `jar:` URL. For example, `jar:http:` URLs now require the `http` protocol, which is not enabled by default.
+  </description>
+</entry>

@@ -36,7 +36,16 @@
 
 A comma separated list of https://docs.oracle.com/javase/{java-target-version}/docs/api/java/net/URL.html[`URL`] protocols that may be used to load any kind of configuration source.
 
-To completely prevent accessing the configuration via the Java `URL` class specify a value of `_none`.
+This includes the protocol used to retrieve the JAR file of a `jar:` URL:
+for example, `jar:http://example.com/config.jar!/log4j2.xml` requires `http`.
+
+Class loaders and application servers use other protocols for local resources, such as `vfs`.
+These might be accepted even if they are not in the list.
+
+To disable the `ftp`, `http` and `https` protocols specify a value of `_none`.
+
+The list does not apply to files that an XML configuration file includes through XInclude,
+nor to the files that xref:manual/scripts.adoc#ScriptFile[`ScriptFile`] loads.
 
 NOTE:: Since Log4j does not use `URL` to access `file:` resources, this protocol can not be effectively disabled.
 

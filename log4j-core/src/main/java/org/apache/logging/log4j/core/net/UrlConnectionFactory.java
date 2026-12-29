@@ -52,6 +52,7 @@ public class UrlConnectionFactory {
     private static final String TEXT = "text/plain";
     private static final String HTTP = "http";
     private static final String HTTPS = "https";
+    private static final String FTP = "ftp";
     private static final String JAR = "jar";
     /**
      * Default list of protocols that are allowed to be used for configuration files and other trusted resources.
@@ -71,6 +72,11 @@ public class UrlConnectionFactory {
     private static final String DEFAULT_ALLOWED_PROTOCOLS =
             SystemUtils.isGraalVm() ? "file, https, jar, resource" : "file, https, jar";
 
+    /**
+     * Protocols that the JRE uses to access the network.
+     */
+    private static final List<String> REMOTE_PROTOCOLS = Arrays.asList(FTP, HTTP, HTTPS);
+
     private static final String NO_PROTOCOLS = "_none";
     public static final String ALLOWED_PROTOCOLS = "log4j2.Configuration.allowedProtocols";
 
@@ -84,19 +90,7 @@ public class UrlConnectionFactory {
             final SslConfiguration sslConfiguration,
             final AuthorizationProvider authorizationProvider)
             throws IOException {
-        final PropertiesUtil props = PropertiesUtil.getProperties();
-        final List<String> allowed = Arrays.asList(Strings.splitList(
-                toRootLowerCase(props.getStringProperty(ALLOWED_PROTOCOLS, DEFAULT_ALLOWED_PROTOCOLS))));
-        if (allowed.size() == 1 && NO_PROTOCOLS.equals(allowed.get(0))) {
-            throw new ProtocolException("No external protocols have been enabled");
-        }
-        final String protocol = url.getProtocol();
-        if (protocol == null) {
-            throw new ProtocolException("No protocol was specified on " + url.toString());
-        }
-        if (!allowed.contains(protocol)) {
-            throw new ProtocolException("Protocol " + protocol + " has not been enabled as an allowed protocol");
-        }
+        checkProtocol(url);
         URLConnection urlConnection;
         if (url.getProtocol().equals(HTTP) || url.getProtocol().equals(HTTPS)) {
             final HttpURLConnection httpURLConnection = (HttpURLConnection) url.openConnection();
@@ -137,6 +131,7 @@ public class UrlConnectionFactory {
         } else {
             urlConnection = url.openConnection();
         }
+        checkRemoteProtocol(urlConnection);
         return (T) urlConnection;
     }
 
@@ -151,12 +146,49 @@ public class UrlConnectionFactory {
             urlConnection = createConnection(url, 0, SslConfigurationFactory.getSslConfiguration(), provider);
         } else {
             urlConnection = url.openConnection();
+            checkRemoteProtocol(urlConnection);
             if (urlConnection instanceof JarURLConnection) {
                 // A "jar:" URL file remains open after the stream is closed, so do not cache it.
                 urlConnection.setUseCaches(false);
             }
         }
         return urlConnection;
+    }
+
+    private static void checkProtocol(final URL url) throws ProtocolException {
+        final PropertiesUtil props = PropertiesUtil.getProperties();
+        final List<String> allowed = Arrays.asList(Strings.splitList(
+                toRootLowerCase(props.getStringProperty(ALLOWED_PROTOCOLS, DEFAULT_ALLOWED_PROTOCOLS))));
+        if (allowed.size() == 1 && NO_PROTOCOLS.equals(allowed.get(0))) {
+            throw new ProtocolException("No external protocols have been enabled");
+        }
+        final String protocol = url.getProtocol();
+        if (protocol == null) {
+            throw new ProtocolException("No protocol was specified on " + url.toString());
+        }
+        if (!allowed.contains(protocol)) {
+            throw new ProtocolException("Protocol " + protocol + " has not been enabled as an allowed protocol");
+        }
+    }
+
+    /**
+     * Checks the protocol that the JRE will use to access the network, if any.
+     * <p>
+     *     This is not always the protocol of the requested URL: a {@code jar:http:} URL retrieves the JAR file over HTTP
+     *     and the JRE can use FTP for a {@code file:} URL with a host name.
+     * </p>
+     * <p>
+     *     Other protocols are not checked, since class loaders and servlet containers use many of them for local
+     *     resources: {@code jar:nested:}, {@code vfs:}, etc.
+     * </p>
+     */
+    private static void checkRemoteProtocol(final URLConnection urlConnection) throws ProtocolException {
+        final URL url = urlConnection instanceof JarURLConnection
+                ? ((JarURLConnection) urlConnection).getJarFileURL()
+                : urlConnection.getURL();
+        if (REMOTE_PROTOCOLS.contains(url.getProtocol())) {
+            checkProtocol(url);
+        }
     }
 
     private static boolean isXml(final String type) {
