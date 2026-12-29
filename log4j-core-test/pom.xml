@@ -509,8 +509,7 @@
 
   <profiles>
 
-    <!-- Extends the `java8-tests` profile in `log4j-parent`, which only modifies the `default-test` run:
-         the `jdk.serialFilter` of the `test-serial-filter` run must work on all supported JDKs, including Java 8. -->
+    <!-- Extend the parent profile for the runs with explicit Java version requirements. -->
     <profile>
 
       <id>java8-tests</id>
@@ -534,6 +533,19 @@
                   <jdkToolchain>
                     <version>[1.8, 9)</version>
                   </jdkToolchain>
+                </configuration>
+              </execution>
+              <execution>
+                <id>test-java-16-and-newer</id>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <!-- CI installs Java 8 and Java 17. These tests cover strong JDK encapsulation. -->
+                  <jdkToolchain>
+                    <version>[17,18)</version>
+                  </jdkToolchain>
+                  <groups>requires-java-16</groups>
                 </configuration>
               </execution>
             </executions>
