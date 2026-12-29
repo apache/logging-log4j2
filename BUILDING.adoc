@@ -18,7 +18,8 @@
 [#requirements]
 == Requirements
 
-* JDK 17+
+* JDK 17
+* Apache Maven 4.0.0-rc-7, provided by the Maven Wrapper
 * A modern Linux, OSX, or Windows host
 
 [#building]
@@ -59,7 +60,7 @@ You can run tests using the target JRE (i.e., JRE 8) as follows:
 
 [#toolchains]
 . Maven Toolchains is used to employ additional JDKs required for tests.
-You either need to have a user-level configuration in `~/.m2/toolchains.xml` or explicitly provide one to the Maven: `./mvnw --global-toolchains /path/to/toolchains.xml`.
+You either need to have a user-level configuration in `~/.m2/toolchains.xml` or explicitly provide one to the Maven: `./mvnw --toolchains /path/to/toolchains.xml`.
 +
 .An example `toolchains.xml` containing a JDK 8 toolchain
 [source,xml]
