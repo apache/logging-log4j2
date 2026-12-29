@@ -185,6 +185,20 @@ class MutableLogEventTest {
     }
 
     @Test
+    void testNullMessageDoesNotReturnPreviousText() {
+        final MutableLogEvent mutable = new MutableLogEvent();
+        mutable.setMessage(ReusableMessageFactory.INSTANCE.newMessage("previous"));
+        mutable.clear();
+        mutable.setMessage(null);
+        assertEquals("", mutable.getMessage().getFormattedMessage());
+
+        // The event can still be reused afterwards
+        mutable.clear();
+        mutable.setMessage(ReusableMessageFactory.INSTANCE.newMessage("next"));
+        assertEquals("next", mutable.getMessage().getFormattedMessage());
+    }
+
+    @Test
     void testClear() {
         final MutableLogEvent mutable = new MutableLogEvent();
         // initialize the event with an empty message
