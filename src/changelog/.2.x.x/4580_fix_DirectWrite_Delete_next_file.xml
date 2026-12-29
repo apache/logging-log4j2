@@ -8,6 +8,6 @@
     <issue id="4580" link="https://github.com/apache/logging-log4j2/issues/4580"/>
     <issue id="4581" link="https://github.com/apache/logging-log4j2/pull/4581"/>
     <description format="asciidoc">
-        Fix direct write rollover `Delete` removing the active file.
+        Fix `DirectWriteRolloverStrategy` so that an asynchronous `Delete` action does not delete the file being written.
     </description>
 </entry>
