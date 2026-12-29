@@ -262,7 +262,8 @@ public class MutableLogEvent implements LogEvent, ReusableMessage, ParameterVisi
             parameters = reusable.swapParameters(parameters == null ? new Object[10] : parameters);
             parameterCount = reusable.getParameterCount();
         } else {
-            this.message = InternalAsyncUtil.makeMessageImmutable(msg);
+            // Without a message, getMessage() would return the text of the previous event
+            this.message = msg == null ? EMPTY : InternalAsyncUtil.makeMessageImmutable(msg);
         }
     }
 

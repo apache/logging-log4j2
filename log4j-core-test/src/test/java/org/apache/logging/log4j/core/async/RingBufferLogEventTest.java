@@ -515,4 +515,32 @@ class RingBufferLogEventTest {
         assertNull(event.getSpanId());
         assertNull(event.getTraceFlags());
     }
+
+    @Test
+    void testNullMessageDoesNotReturnPreviousText() {
+        final RingBufferLogEvent event = new RingBufferLogEvent();
+        setMessage(event, ReusableMessageFactory.INSTANCE.newMessage("previous"));
+        // Not cleared: clear() drops the text buffer if thread locals are disabled, as in this module
+        setMessage(event, null);
+        assertThat(event.getMessage().getFormattedMessage()).isEmpty();
+    }
+
+    private static void setMessage(final RingBufferLogEvent event, final Message message) {
+        event.setValues(
+                null,
+                "TestLogger",
+                null,
+                "FQCN",
+                Level.INFO,
+                message,
+                null,
+                ContextDataFactory.createContextData(),
+                ThreadContext.EMPTY_STACK,
+                1L,
+                "thread-name",
+                5,
+                null,
+                getClock(),
+                new DummyNanoClock());
+    }
 }
