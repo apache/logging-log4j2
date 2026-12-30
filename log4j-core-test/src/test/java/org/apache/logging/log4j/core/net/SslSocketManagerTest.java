@@ -19,12 +19,20 @@ package org.apache.logging.log4j.core.net;
 import static org.apache.logging.log4j.core.net.SslSocketManager.createSniHostName;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.time.Duration;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.layout.PatternLayout;
+import org.apache.logging.log4j.core.net.ssl.KeyStoreConfiguration;
 import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
 import org.apache.logging.log4j.core.net.ssl.SslKeyStoreConstants;
 import org.apache.logging.log4j.core.net.ssl.TrustStoreConfiguration;
@@ -76,6 +84,96 @@ class SslSocketManagerTest {
             assertThat(sslParams.getEndpointIdentificationAlgorithm()).isEqualTo("HTTPS");
             assertThat(sslParams.getServerNames()).containsOnly(new SNIHostName(HOST_NAME));
         }
+    }
+
+    @Test
+    @UsingStatusListener // Suppresses `StatusLogger` output, unless there is a failure
+    void connect_timeout_should_apply_to_handshake() throws Exception {
+        // The server never answers the handshake
+        try (final ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            final SslSocketManager manager = assertTimeoutPreemptively(
+                    Duration.ofSeconds(30), () -> createSocketManager(createSslConfiguration(), server, 200, null));
+            try {
+                assertThat(manager.getSocket()).isNull();
+            } finally {
+                manager.close();
+            }
+            // The client must close the abandoned connection
+            try (final Socket client = server.accept()) {
+                client.setSoTimeout(30_000);
+                final InputStream input = client.getInputStream();
+                assertThatCode(() -> {
+                            while (input.read() != -1) {
+                                // Skip the handshake data
+                            }
+                        })
+                        .doesNotThrowAnyException();
+            }
+        }
+    }
+
+    static Integer[] handshake_should_not_change_socket_timeout() {
+        return new Integer[] {null, 100, 40_000};
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void handshake_should_not_change_socket_timeout(final Integer soTimeoutMillis) throws Exception {
+        final SslConfiguration sslConfig = createSslConfiguration();
+        try (final ServerSocket server = sslConfig
+                .getSslContext()
+                .getServerSocketFactory()
+                .createServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            final Thread serverThread = new Thread(() -> {
+                try (final Socket client = server.accept()) {
+                    // Performs the handshake and waits for the client to disconnect
+                    client.getInputStream().read();
+                } catch (final IOException ignored) {
+                    // Do nothing
+                }
+            });
+            serverThread.setDaemon(true);
+            serverThread.start();
+            final SocketOptions socketOptions = SocketOptions.newBuilder();
+            if (soTimeoutMillis != null) {
+                socketOptions.setSoTimeout(soTimeoutMillis);
+            }
+            try (final SslSocketManager manager = createSocketManager(sslConfig, server, 30_000, socketOptions)) {
+                assertThat(manager.getSocket()).isNotNull();
+                assertThat(manager.getSocket().getSoTimeout()).isEqualTo(soTimeoutMillis != null ? soTimeoutMillis : 0);
+            }
+        }
+    }
+
+    private static SslConfiguration createSslConfiguration() throws Exception {
+        final KeyStoreConfiguration keyStoreConfig = new KeyStoreConfiguration(
+                SslKeyStoreConstants.KEYSTORE_LOCATION,
+                SslKeyStoreConstants::KEYSTORE_PWD,
+                SslKeyStoreConstants.KEYSTORE_TYPE,
+                null);
+        final TrustStoreConfiguration trustStoreConfig = new TrustStoreConfiguration(
+                SslKeyStoreConstants.TRUSTSTORE_LOCATION,
+                SslKeyStoreConstants::TRUSTSTORE_PWD,
+                SslKeyStoreConstants.TRUSTSTORE_TYPE,
+                null);
+        return SslConfiguration.createSSLConfiguration(null, keyStoreConfig, trustStoreConfig);
+    }
+
+    private static SslSocketManager createSocketManager(
+            final SslConfiguration sslConfig,
+            final ServerSocket server,
+            final int connectTimeoutMillis,
+            final SocketOptions socketOptions) {
+        return SslSocketManager.getSocketManager(
+                sslConfig,
+                server.getInetAddress().getHostAddress(),
+                server.getLocalPort(),
+                connectTimeoutMillis,
+                60_000,
+                true,
+                LAYOUT,
+                8192,
+                socketOptions);
     }
 
     private static SslSocketManager createSocketManager(final SslConfiguration sslConfig) {
