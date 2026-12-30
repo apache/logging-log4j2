@@ -57,6 +57,68 @@ include::partial$manual/layouts-location-information.adoc[]
 While layouts are responsible for formatting a log event into a string or byte array, they do not typically modify the content of the event itself.
 You can use xref:manual/appenders/delegating.adoc#RewriteAppender[Rewrite Appender] to modify the log event content to suit your needs; to inject additional metadata, to mask sensitive information (such as PII) as a defensive-in-depth strategy, etc.
 
+[#runtime-evaluation]
+=== Runtime evaluation of attributes
+
+The following configuration attributes are also evaluated at runtime, so can contain escaped `$$+{...}+` property substitution expressions.
+
+.List of attributes evaluated at runtime
+[cols="1,1,1,1"]
+|===
+| Component | Parameter | Event type | Evaluation context
+
+| <<GELFLayout>>
+| `KeyValuePair/value`
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+| <<GELFLayout>>
+| <<GELFLayout-messagePattern,`messagePattern`>>
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+| <<JSONLayout>>
+| `KeyValuePair/value`
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+| <<JSONLayout>>
+| `header`
+| Stream opened
+| xref:manual/lookups.adoc#global-context[_global_]
+
+| <<JSONLayout>>
+| `footer`
+| Stream closed
+| xref:manual/lookups.adoc#global-context[_global_]
+
+| xref:manual/pattern-layout.adoc[]
+| xref:manual/pattern-layout.adoc#plugin-attr-pattern[`pattern`]
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+| xref:manual/pattern-layout.adoc[]
+| xref:manual/pattern-layout.adoc#plugin-element-PatternSelector[`PatternMatch/pattern`]
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+| xref:manual/pattern-layout.adoc[]
+| xref:manual/pattern-layout.adoc#plugin-attr-header[`header`]
+| Stream opened
+| xref:manual/lookups.adoc#global-context[_global_]
+
+| xref:manual/pattern-layout.adoc[]
+| xref:manual/pattern-layout.adoc#plugin-attr-footer[`footer`]
+| Stream closed
+| xref:manual/lookups.adoc#global-context[_global_]
+
+| <<RFC5424Layout>>
+| `LoggerFields/KeyValuePair/value`
+| Log event
+| xref:manual/lookups.adoc#event-context[_log event_]
+
+|===
+
 [#collection]
 == Collection
 
@@ -237,7 +299,8 @@ GELF Layout is configured with the following parameters:
 |additionalFields
 |link:../javadoc/log4j-core/org/apache/logging/log4j/core/util/KeyValuePair.html[KeyValuePair[\]]
 |link:../javadoc/log4j-core/org/apache/logging/log4j/core/util/KeyValuePair.html[`KeyValuePair`] elements denoting additional entries.
-Entry values can contain xref:manual/lookups.adoc[] using `${` syntax.
+The `value` attribute of each entry can contain xref:manual/lookups.adoc[].
+include::partial$manual/runtime-property-substitution.adoc[tag=event]
 
 |compressionThreshold
 |int
@@ -297,6 +360,7 @@ If `mapMessageExcludes` are also specified, this attribute will override them.
 A `messagePattern` and <<GELFLayout-patternSelector,`patternSelector`>> cannot both be specified.
 If both are present, the message pattern will be ignored and an error will be logged.
 If not supplied, only the text derived from the log message will be used.
+include::partial$manual/runtime-property-substitution.adoc[tag=event]
 See xref:manual/pattern-layout.adoc[] for information on the pattern strings.
 
 |omitEmptyFields
@@ -515,7 +579,8 @@ JSON Layout is configured with the following parameters:
 |additionalFields
 |link:../javadoc/log4j-core/org/apache/logging/log4j/core/util/KeyValuePair.html[KeyValuePair[\]]
 |link:../javadoc/log4j-core/org/apache/logging/log4j/core/util/KeyValuePair.html[`KeyValuePair`] elements denoting additional entries.
-Entry values can contain xref:manual/lookups.adoc[] using `${` syntax.
+The `value` attribute of each entry can contain xref:manual/lookups.adoc[].
+include::partial$manual/runtime-property-substitution.adoc[tag=event]
 
 |charset
 |String
@@ -547,11 +612,13 @@ Use with `eventEol=true` and `compact=true` to get one record per line.
 
 |footer
 |String
-|The footer to include when the stream is closed and `complete=true` (defaults to `]`)
+|The footer to include when the stream is closed and `complete=true` (defaults to `]`).
+include::partial$manual/runtime-property-substitution.adoc[tag=global]
 
 |header
 |String
-|The header to include when the stream is opened and `complete=true` (defaults to `[`)
+|The header to include when the stream is opened and `complete=true` (defaults to `[`).
+include::partial$manual/runtime-property-substitution.adoc[tag=global]
 
 |includeNullDelimiter
 |boolean
@@ -795,6 +862,7 @@ If the log event contains a xref:manual/messages.adoc#StructuredDataMessage[`Str
 To use, include a `LoggerFields` nested element, containing one or more `KeyValuePair` elements.
 Each `KeyValuePair` must have `key` and `value` attributes associating them with a thread context map entry.
 The `value` attribute can be an arbitrary xref:manual/pattern-layout.adoc[] pattern.
+include::partial$manual/runtime-property-substitution.adoc[tag=event]
 
 |mdcExcludes
 |String

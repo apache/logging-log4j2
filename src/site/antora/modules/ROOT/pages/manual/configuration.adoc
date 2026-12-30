@@ -932,6 +932,7 @@ This attribute evaluates lookups in the xref:manual/lookups.adoc#event-context[c
 See xref:manual/json-template-layout.adoc#property-substitution-in-template[property substitution in JSON Template Layout]
 for more details.
 * The appender attributes listed in xref:manual/appenders.adoc#runtime-evaluation[runtime property substitution in appenders].
+* The layout attributes listed in xref:manual/layouts.adoc#runtime-evaluation[runtime property substitution in layouts].
 
 [WARNING]
 ====
