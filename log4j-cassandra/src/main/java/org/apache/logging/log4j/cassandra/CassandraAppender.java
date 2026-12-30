@@ -24,11 +24,13 @@ import org.apache.logging.log4j.core.appender.db.AbstractDatabaseAppender;
 import org.apache.logging.log4j.core.appender.db.ColumnMapping;
 import org.apache.logging.log4j.core.config.Property;
 import org.apache.logging.log4j.core.config.plugins.Plugin;
+import org.apache.logging.log4j.core.config.plugins.PluginAliases;
 import org.apache.logging.log4j.core.config.plugins.PluginBuilderAttribute;
 import org.apache.logging.log4j.core.config.plugins.PluginBuilderFactory;
 import org.apache.logging.log4j.core.config.plugins.PluginElement;
 import org.apache.logging.log4j.core.config.plugins.validation.constraints.Required;
 import org.apache.logging.log4j.core.net.SocketAddress;
+import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
 import org.apache.logging.log4j.core.util.Clock;
 
 /**
@@ -78,6 +80,15 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
 
         @PluginBuilderAttribute
         private boolean useTls;
+
+        /**
+         * Optional SSL configuration for TLS connections to Cassandra.
+         *
+         * @see SslConfiguration
+         */
+        @PluginElement("SslConfiguration")
+        @PluginAliases({"SslConfig"})
+        private SslConfiguration sslConfiguration;
 
         @PluginBuilderAttribute
         @Required(message = "No cluster name provided")
@@ -133,6 +144,11 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
 
         public B setUseTls(final boolean useTls) {
             this.useTls = useTls;
+            return asBuilder();
+        }
+
+        public B setSslConfiguration(final SslConfiguration sslConfiguration) {
+            this.sslConfiguration = sslConfiguration;
             return asBuilder();
         }
 
@@ -196,7 +212,8 @@ public class CassandraAppender extends AbstractDatabaseAppender<CassandraManager
                     useClockForTimestampGenerator,
                     bufferSize,
                     batched,
-                    batchType);
+                    batchType,
+                    sslConfiguration);
             return new CassandraAppender(getName(), getFilter(), isIgnoreExceptions(), null, manager);
         }
     }
