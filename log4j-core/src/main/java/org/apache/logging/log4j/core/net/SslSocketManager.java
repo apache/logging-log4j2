@@ -37,6 +37,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
+import org.apache.logging.log4j.core.util.Closer;
 import org.apache.logging.log4j.util.Strings;
 import org.jspecify.annotations.Nullable;
 
@@ -389,9 +390,30 @@ public class SslSocketManager extends TcpSocketManager {
 
         // Force the handshake right after `connect()` instead of waiting for read/write to trigger it indirectly at a
         // later stage
-        socket.startHandshake();
+        startHandshake(socket, connectTimeoutMillis);
 
         return socket;
+    }
+
+    /**
+     * Performs the TLS handshake, waiting at most {@code timeoutMillis} for each response of the server.
+     *
+     * @param socket a connected socket
+     * @param timeoutMillis a timeout in milliseconds, or 0 to keep the timeout of the socket
+     */
+    private static void startHandshake(final SSLSocket socket, final int timeoutMillis) throws IOException {
+        try {
+            final int soTimeoutMillis = socket.getSoTimeout();
+            if (timeoutMillis > 0 && (soTimeoutMillis == 0 || timeoutMillis < soTimeoutMillis)) {
+                socket.setSoTimeout(timeoutMillis);
+            }
+            socket.startHandshake();
+            socket.setSoTimeout(soTimeoutMillis);
+        } catch (final IOException error) {
+            // A timeout does not close the socket
+            Closer.closeSilently(socket);
+            throw error;
+        }
     }
 
     /**

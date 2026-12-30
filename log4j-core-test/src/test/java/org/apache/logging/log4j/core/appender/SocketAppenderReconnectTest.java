@@ -19,14 +19,18 @@ package org.apache.logging.log4j.core.appender;
 import static org.apache.logging.log4j.core.appender.SslContexts.createSslContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -346,6 +350,65 @@ class SocketAppenderReconnectTest {
 
                 // Verify the working state on the 2nd server
                 verifyLoggingSuccess(loggerContext, server2, errorHandler);
+            }
+        }
+    }
+
+    /**
+     * A server that accepts connections, but doesn't answer the TLS handshake, must not block the logging threads and
+     * the reconnector for longer than the connect timeout.
+     */
+    @Test
+    @UsingStatusListener // Suppresses `StatusLogger` output, unless there is a failure
+    void reconnect_should_not_block_when_server_does_not_answer_handshake() throws Exception {
+        final SSLContext sslContext = createSslContext(
+                SslKeyStoreConstants.KEYSTORE_TYPE,
+                SslKeyStoreConstants.KEYSTORE_LOCATION,
+                SslKeyStoreConstants.KEYSTORE_PWD(),
+                SslKeyStoreConstants.TRUSTSTORE_TYPE,
+                SslKeyStoreConstants.TRUSTSTORE_LOCATION,
+                SslKeyStoreConstants.TRUSTSTORE_PWD());
+        try (final LineReadingTcpServer server = new LineReadingTcpServer(sslContext.getServerSocketFactory())) {
+
+            // Start the server.
+            server.start("Main", EPHEMERAL_PORT);
+            final InetAddress serverAddress = server.getServerSocket().getInetAddress();
+            final int serverPort = server.getServerSocket().getLocalPort();
+
+            // Initialize the logger context
+            final Configuration config = createConfiguration(
+                    serverAddress.getHostAddress(),
+                    serverPort,
+                    (configBuilder, appenderComponentBuilder) -> appenderComponentBuilder
+                            .setAttribute("connectTimeoutMillis", 500)
+                            .addComponent(configBuilder
+                                    .newComponent("Ssl")
+                                    .setAttribute("protocol", "TLS")
+                                    .addComponent(configBuilder
+                                            .newComponent("TrustStore")
+                                            .setAttribute("type", SslKeyStoreConstants.TRUSTSTORE_TYPE)
+                                            .setAttribute("location", SslKeyStoreConstants.TRUSTSTORE_LOCATION)
+                                            .setAttribute(
+                                                    "password", new String(SslKeyStoreConstants.TRUSTSTORE_PWD())))));
+            try (final LoggerContext loggerContext = createStartedLoggerContext(config)) {
+
+                // Configure the error handler
+                final BufferingErrorHandler errorHandler = new BufferingErrorHandler();
+                loggerContext.getConfiguration().getAppender(APPENDER_NAME).setHandler(errorHandler);
+
+                // Verify the initial working state.
+                verifyLoggingSuccess(loggerContext, server, errorHandler);
+
+                // Replace the server with one that never answers, and verify the logging failure.
+                server.close();
+                try (final ServerSocket ignored = new ServerSocket(serverPort, 50, serverAddress)) {
+                    assertTimeoutPreemptively(
+                            Duration.ofSeconds(30), () -> verifyLoggingFailure(loggerContext, errorHandler));
+                }
+
+                // Start the server again, and verify the logging success.
+                server.start("Main", serverPort);
+                verifyLoggingSuccess(loggerContext, server, errorHandler);
             }
         }
     }

@@ -793,6 +793,9 @@ The network protocol to use: `UDP`, `TCP` or `SSL`.
 The connect timeout in milliseconds.
 If `0` the timeout is infinite.
 
+For `SSL`, it also limits the time to wait for each response of the server during the TLS handshake.
+Choose a value that leaves the server enough time to answer.
+
 | [[SocketAppender-attr-readTimeoutMillis]]readTimeoutMillis
 | `int`
 | `0`
