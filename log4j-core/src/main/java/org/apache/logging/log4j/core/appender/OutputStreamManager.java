@@ -130,8 +130,14 @@ public class OutputStreamManager extends AbstractManager implements ByteBufferDe
      */
     @Override
     public boolean releaseSub(final long timeout, final TimeUnit timeUnit) {
-        writeFooter();
-        return closeOutputStream();
+        boolean footerWritten = true;
+        try {
+            writeFooter();
+        } catch (final AppenderLoggingException ex) {
+            logError("Unable to write footer", ex);
+            footerWritten = false;
+        }
+        return closeOutputStream() && footerWritten;
     }
 
     protected void writeHeader(final OutputStream os) {
@@ -309,10 +315,16 @@ public class OutputStreamManager extends AbstractManager implements ByteBufferDe
     }
 
     protected synchronized boolean closeOutputStream() {
-        flush();
+        boolean flushed = true;
+        try {
+            flush();
+        } catch (final AppenderLoggingException ex) {
+            logError("Unable to flush stream", ex);
+            flushed = false;
+        }
         final OutputStream stream = outputStream; // access volatile field only once per method
         if (stream == null || stream == System.out || stream == System.err) {
-            return true;
+            return flushed;
         }
         try {
             stream.close();
@@ -321,7 +333,7 @@ public class OutputStreamManager extends AbstractManager implements ByteBufferDe
             logError("Unable to close stream", ex);
             return false;
         }
-        return true;
+        return flushed;
     }
 
     /**
