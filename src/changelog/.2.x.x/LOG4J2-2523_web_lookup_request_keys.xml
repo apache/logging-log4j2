@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns="https://logging.apache.org/xml/ns"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
+       type="added">
+  <issue id="LOG4J2-2523" link="https://issues.apache.org/jira/browse/LOG4J2-2523"/>
+  <issue id="LOG4J2-2688" link="https://issues.apache.org/jira/browse/LOG4J2-2688"/>
+  <description format="asciidoc">
+    Add HTTP request and session keys (e.g. `request.uri`, `header.&lt;name&gt;`, `session.attr.&lt;name&gt;`) to the Web Lookup and `WebLoggerContextUtils.wrapExecutionContext(ServletRequest, Runnable)` to propagate them to asynchronous tasks.
+  </description>
+</entry>
