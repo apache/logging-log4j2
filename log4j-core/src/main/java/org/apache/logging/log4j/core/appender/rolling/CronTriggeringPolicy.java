@@ -41,6 +41,7 @@ public final class CronTriggeringPolicy extends AbstractTriggeringPolicy {
 
     private static final String defaultSchedule = "0 0 0 * * ?";
     private RollingFileManager manager;
+    private Object triggeringPolicyToken;
     private final CronExpression cronExpression;
     private final Configuration configuration;
     private final boolean checkOnStartup;
@@ -63,6 +64,7 @@ public final class CronTriggeringPolicy extends AbstractTriggeringPolicy {
     @Override
     public void initialize(final RollingFileManager aManager) {
         this.manager = aManager;
+        this.triggeringPolicyToken = aManager.getTriggeringPolicyToken();
         final Date now = new Date();
         final long fileTime = this.manager.getFileTime();
         final Date lastRollForFile = fileTime > 0 ? cronExpression.getPrevFireTime(new Date(fileTime + 1)) : null;
@@ -149,11 +151,19 @@ public final class CronTriggeringPolicy extends AbstractTriggeringPolicy {
     }
 
     private void rollover() {
-        // If possible, use the time rollover was supposed to occur, not the actual time.
-        final Date rollTime = future != null ? future.getFireTime() : new Date();
-        manager.rollover(cronExpression.getPrevFireTime(rollTime), rollTime);
-        if (future != null) {
-            lastRollDate = future.getFireTime();
+        synchronized (manager) {
+            // A reconfiguration replaces this policy before it stops it. The replacement handles the same fire time, so
+            // a second rollover would overwrite its archive.
+            if (triggeringPolicyToken != manager.getTriggeringPolicyToken()) {
+                LOGGER.debug("Ignoring the trigger of the replaced policy {}", this);
+                return;
+            }
+            // If possible, use the time rollover was supposed to occur, not the actual time.
+            final Date rollTime = future != null ? future.getFireTime() : new Date();
+            manager.rollover(cronExpression.getPrevFireTime(rollTime), rollTime);
+            if (future != null) {
+                lastRollDate = future.getFireTime();
+            }
         }
     }
 
