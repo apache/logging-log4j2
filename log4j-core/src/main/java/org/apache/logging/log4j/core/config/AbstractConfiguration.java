@@ -389,13 +389,13 @@ public abstract class AbstractConfiguration extends AbstractFilterable implement
         // Stop the components that are closest to the application first:
         // 1. Notify all LoggerConfigs' ReliabilityStrategy that the configuration will be stopped.
         // 2. Stop the LoggerConfig objects (this may stop nested Filters)
-        // 3. Stop the AsyncLoggerConfigDelegate. This shuts down the AsyncLoggerConfig Disruptor
-        //    and waits until all events in the RingBuffer have been processed.
-        // 4. Stop all AsyncAppenders. This shuts down the associated thread and
-        //    waits until all events in the queue have been processed. (With optional timeout.)
-        // 5. Notify all LoggerConfigs' ReliabilityStrategy that appenders will be stopped.
+        // 3. Notify all LoggerConfigs' ReliabilityStrategy that appenders will be stopped.
         //    This guarantees that any event received by a LoggerConfig before reconfiguration
-        //    are passed on to the Appenders before the Appenders are stopped.
+        //    is passed on to the disruptor or the Appenders before either one is stopped.
+        // 4. Stop the AsyncLoggerConfigDelegate. This shuts down the AsyncLoggerConfig Disruptor
+        //    and waits until all events in the RingBuffer have been processed.
+        // 5. Stop all AsyncAppenders. This shuts down the associated thread and
+        //    waits until all events in the queue have been processed. (With optional timeout.)
         // 6. Stop the remaining running Appenders. (It should now be safe to do so.)
         // 7. Notify all LoggerConfigs that their Appenders can be cleaned up.
 
@@ -419,16 +419,16 @@ public abstract class AbstractConfiguration extends AbstractFilterable implement
             root.stop(timeout, timeUnit);
         }
 
-        if (hasAsyncLoggers()) {
-            LOGGER.trace("{} stopping AsyncLoggerConfigDisruptor.", cls);
-            asyncLoggerConfigDisruptor.stop(timeout, timeUnit);
-        }
-
         LOGGER.trace("{} notifying ReliabilityStrategies that appenders will be stopped.", cls);
         for (final LoggerConfig loggerConfig : loggerConfigs.values()) {
             loggerConfig.getReliabilityStrategy().beforeStopAppenders();
         }
         root.getReliabilityStrategy().beforeStopAppenders();
+
+        if (hasAsyncLoggers()) {
+            LOGGER.trace("{} stopping AsyncLoggerConfigDisruptor.", cls);
+            asyncLoggerConfigDisruptor.stop(timeout, timeUnit);
+        }
 
         // Stop the appenders in reverse order in case they still have activity.
         final Appender[] array = appenders.values().toArray(Appender.EMPTY_ARRAY);
