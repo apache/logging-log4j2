@@ -302,6 +302,8 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
     private final List<Action> customActions;
     private final boolean stopCustomActionsOnError;
     private volatile String currentFileName;
+    // Index used to format `currentFileName`.
+    private int currentFileIndex;
     private int nextIndex = -1;
     private final PatternProcessor tempCompressedFilePattern;
     private volatile boolean usePrevTime = false;
@@ -398,14 +400,32 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
     }
 
     @Override
+    @SuppressFBWarnings(
+            value = "PATH_TRAVERSAL_IN",
+            justification = "The name of the accessed files is based on a configuration value.")
     public String getCurrentFileName(final RollingFileManager manager) {
         if (currentFileName == null) {
             final SortedMap<Integer, Path> eligibleFiles = getEligibleFiles(manager);
-            final int fileIndex = eligibleFiles.size() > 0 ? (nextIndex > 0 ? nextIndex : eligibleFiles.lastKey()) : 1;
-            final StringBuilder buf = new StringBuilder(255);
-            manager.getPatternProcessor().formatFileName(strSubstitutor, buf, true, fileIndex);
-            final int suffixLength = suffixLength(buf.toString());
-            final String name = suffixLength > 0 ? buf.substring(0, buf.length() - suffixLength) : buf.toString();
+            int fileIndex = eligibleFiles.size() > 0 ? (nextIndex > 0 ? nextIndex : eligibleFiles.lastKey()) : 1;
+            final boolean indexed = PATTERN_COUNTER
+                    .matcher(manager.getPatternProcessor().getPattern())
+                    .find();
+            String name;
+            boolean alreadyCompressed;
+            do {
+                final StringBuilder buf = new StringBuilder(255);
+                manager.getPatternProcessor().formatFileName(strSubstitutor, buf, true, fileIndex);
+                final String fullName = buf.toString();
+                final int suffixLength = suffixLength(fullName);
+                name = fullName.substring(0, fullName.length() - suffixLength);
+                // If only the compressed file is left, reusing its index would overwrite it at the next rollover.
+                alreadyCompressed =
+                        indexed && suffixLength > 0 && !new File(name).exists() && new File(fullName).exists();
+                if (alreadyCompressed) {
+                    fileIndex++;
+                }
+            } while (alreadyCompressed);
+            currentFileIndex = fileIndex;
             currentFileName = name;
         }
         return currentFileName;
@@ -433,13 +453,15 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
             return null;
         }
         final long startNanos = System.nanoTime();
-        final int fileIndex = purge(manager);
+        final int lastIndex = purge(manager);
         if (LOGGER.isTraceEnabled()) {
             final double durationMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
             LOGGER.trace("DirectWriteRolloverStrategy.purge() took {} milliseconds", durationMillis);
         }
         Action compressAction = null;
         final String sourceName = getCurrentFileName(manager);
+        // The current file may not exist yet, so its index can be higher than the last one on disk.
+        final int fileIndex = Math.max(lastIndex, currentFileIndex);
         String compressedName = sourceName;
         currentFileName = null;
         nextIndex = fileIndex + 1;
