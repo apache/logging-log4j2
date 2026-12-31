@@ -345,14 +345,16 @@ public class AsyncLogger extends Logger implements EventTranslatorVararg<RingBuf
             final Throwable thrown) {
         // Implementation note: candidate for optimization: exceeds 35 bytecodes.
 
+        // if the Message instance is reused, there is no point in freezing its message here
+        if (!isReused(message)) {
+            InternalAsyncUtil.makeMessageImmutable(message);
+        }
+        // Read the disruptor only after formatting the message, which can take arbitrarily long: an event published
+        // to a disruptor that was shut down in the meantime is never consumed.
         final Disruptor<RingBufferLogEvent> disruptor = loggerDisruptor.getDisruptor();
         if (disruptor == null) {
             LOGGER.error("Ignoring log event after Log4j has been shut down.");
             return;
-        }
-        // if the Message instance is reused, there is no point in freezing its message here
-        if (!isReused(message)) {
-            InternalAsyncUtil.makeMessageImmutable(message);
         }
         // calls the translateTo method on this AsyncLogger
         if (!disruptor
