@@ -92,6 +92,23 @@ public abstract class AbstractRolloverStrategy implements RolloverStrategy {
         return 0;
     }
 
+    // An interrupted compression leaves a file next to its partial compressed copy. Both have the same index, and only
+    // the uncompressed one is known to be complete. Any other pair keeps the file listed last.
+    static Path preferUncompressed(final Path listed, final Path next) {
+        return isCompressedCopy(next, listed) ? listed : next;
+    }
+
+    private static boolean isCompressedCopy(final Path copy, final Path source) {
+        final String copyName = String.valueOf(copy.getFileName());
+        final String sourceName = String.valueOf(source.getFileName());
+        for (final FileExtension extension : FileExtension.values()) {
+            if (copyName.equals(sourceName + extension.getExtension())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected SortedMap<Integer, Path> getEligibleFiles(final RollingFileManager manager) {
         return getEligibleFiles(manager, true);
     }
@@ -153,7 +170,7 @@ public abstract class AbstractRolloverStrategy implements RolloverStrategy {
                 if (matcher.matches() && !entry.equals(current)) {
                     try {
                         final Integer index = Integers.parseInt(matcher.group(1));
-                        eligibleFiles.put(index, entry);
+                        eligibleFiles.merge(index, entry, AbstractRolloverStrategy::preferUncompressed);
                     } catch (NumberFormatException ex) {
                         LOGGER.debug(
                                 "Ignoring file {} which matches pattern but the index is invalid.",
