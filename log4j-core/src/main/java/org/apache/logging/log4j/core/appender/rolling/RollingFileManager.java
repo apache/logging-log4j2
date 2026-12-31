@@ -78,10 +78,6 @@ public class RollingFileManager extends FileManager {
     is stopped. Its thread is non-daemon, so it must time out when idle or it keeps the JVM running. */
     private final ScheduledExecutorService asyncExecutor = createAsyncExecutor(threadFactory);
 
-    private static final AtomicReferenceFieldUpdater<RollingFileManager, TriggeringPolicy> triggeringPolicyUpdater =
-            AtomicReferenceFieldUpdater.newUpdater(
-                    RollingFileManager.class, TriggeringPolicy.class, "triggeringPolicy");
-
     private static final AtomicReferenceFieldUpdater<RollingFileManager, RolloverStrategy> rolloverStrategyUpdater =
             AtomicReferenceFieldUpdater.newUpdater(
                     RollingFileManager.class, RolloverStrategy.class, "rolloverStrategy");
@@ -660,23 +656,24 @@ public class RollingFileManager extends FileManager {
     }
 
     public void setTriggeringPolicy(final TriggeringPolicy triggeringPolicy) {
-        triggeringPolicy.initialize(this);
-        final TriggeringPolicy policy = this.triggeringPolicy;
-        int count = 0;
-        boolean policyUpdated = false;
-        do {
-            ++count;
-        } while (!(policyUpdated = triggeringPolicyUpdater.compareAndSet(this, this.triggeringPolicy, triggeringPolicy))
-                && count < MAX_TRIES);
-        if (policyUpdated) {
-            if (triggeringPolicy instanceof LifeCycle) {
-                ((LifeCycle) triggeringPolicy).start();
-            }
-            if (policy instanceof LifeCycle) {
-                ((LifeCycle) policy).stop();
-            }
-        } else if (triggeringPolicy instanceof LifeCycle) {
-            ((LifeCycle) triggeringPolicy).stop();
+        stopTriggeringPolicy(replaceTriggeringPolicy(triggeringPolicy));
+    }
+
+    // Initializing a policy reads and writes state shared with rollovers, so it needs the monitor.
+    private synchronized TriggeringPolicy replaceTriggeringPolicy(final TriggeringPolicy newPolicy) {
+        newPolicy.initialize(this);
+        final TriggeringPolicy oldPolicy = triggeringPolicy;
+        triggeringPolicy = newPolicy;
+        if (newPolicy instanceof LifeCycle) {
+            ((LifeCycle) newPolicy).start();
+        }
+        return oldPolicy;
+    }
+
+    // Called without the monitor: `stop()` may wait for a thread that is blocked on a rollover.
+    private static void stopTriggeringPolicy(final TriggeringPolicy policy) {
+        if (policy instanceof LifeCycle) {
+            ((LifeCycle) policy).stop();
         }
     }
 
@@ -920,10 +917,19 @@ public class RollingFileManager extends FileManager {
     @Override
     public void updateData(final Object data) {
         final FactoryData factoryData = (FactoryData) data;
-        setRolloverStrategy(factoryData.getRolloverStrategy());
-        setPatternProcessor(new PatternProcessor(factoryData.getPattern(), getPatternProcessor()));
-        setTriggeringPolicy(factoryData.getTriggeringPolicy());
+        replaceRolloverConfiguration(factoryData);
         setMaxRandomDelay(factoryData.getMaxRandomDelay());
+    }
+
+    // A rollover must see the strategy, pattern and policy of a single configuration.
+    void replaceRolloverConfiguration(final FactoryData factoryData) {
+        final TriggeringPolicy oldPolicy;
+        synchronized (this) {
+            setRolloverStrategy(factoryData.getRolloverStrategy());
+            setPatternProcessor(new PatternProcessor(factoryData.getPattern(), getPatternProcessor()));
+            oldPolicy = replaceTriggeringPolicy(factoryData.getTriggeringPolicy());
+        }
+        stopTriggeringPolicy(oldPolicy);
     }
 
     static long initialFileTime(final File file) {
