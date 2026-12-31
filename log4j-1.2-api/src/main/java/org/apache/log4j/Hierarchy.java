@@ -18,10 +18,12 @@ package org.apache.log4j;
 
 import java.util.Enumeration;
 import java.util.Hashtable;
+import java.util.Properties;
 import java.util.Vector;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import org.apache.log4j.config.PropertiesConfiguration;
 import org.apache.log4j.helpers.LogLog;
 import org.apache.log4j.helpers.OptionConverter;
 import org.apache.log4j.internal.annotation.SuppressFBWarnings;
@@ -35,8 +37,10 @@ import org.apache.log4j.spi.RendererSupport;
 import org.apache.log4j.spi.ThrowableRenderer;
 import org.apache.log4j.spi.ThrowableRendererSupport;
 import org.apache.logging.log4j.core.appender.AsyncAppender;
+import org.apache.logging.log4j.core.config.ConfigurationFactory;
 import org.apache.logging.log4j.spi.AbstractLoggerAdapter;
 import org.apache.logging.log4j.spi.LoggerContext;
+import org.apache.logging.log4j.util.PropertiesUtil;
 import org.apache.logging.log4j.util.StackLocatorUtil;
 
 // WARNING This class MUST not have references to the Category or
@@ -409,6 +413,31 @@ public class Hierarchy implements LoggerRepository, RendererSupport, ThrowableRe
         resetConfiguration(getContext(classLoader));
     }
 
+    /**
+     * Resets the configuration of the given context without stopping it, so loggers obtained
+     * before the reset keep working and pick up a later reconfiguration. With
+     * {@code log4j1.compatibility} enabled the context is reset to the Log4j 1 defaults (root
+     * logger at {@code DEBUG}, no appenders); without it, the application's Log4j 2 configuration
+     * is reloaded instead of being replaced by the empty Log4j 1 configuration, since
+     * {@code PropertyConfigurator} calls are ignored in that mode.
+     *
+     * @param loggerContext The target logger context.
+     */
+    private static void resetCoreConfiguration(final LoggerContext loggerContext) {
+        if (loggerContext instanceof org.apache.logging.log4j.core.LoggerContext) {
+            final org.apache.logging.log4j.core.LoggerContext coreContext =
+                    (org.apache.logging.log4j.core.LoggerContext) loggerContext;
+            if (!PropertiesUtil.getProperties().getBooleanProperty(ConfigurationFactory.LOG4J1_EXPERIMENTAL)) {
+                coreContext.reconfigure();
+                return;
+            }
+            final Properties properties = new Properties();
+            properties.setProperty("log4j.rootLogger", "DEBUG");
+            final PropertiesConfiguration configuration = new PropertiesConfiguration(coreContext, properties);
+            coreContext.reconfigure(configuration);
+        }
+    }
+
     void resetConfiguration(final LoggerContext loggerContext) {
         getLoggersMap(loggerContext).clear();
 
@@ -416,7 +445,7 @@ public class Hierarchy implements LoggerRepository, RendererSupport, ThrowableRe
         setThreshold(Level.ALL);
 
         if (LogManager.isLog4jCorePresent()) {
-            ContextUtil.resetConfiguration(loggerContext);
+            resetCoreConfiguration(loggerContext);
         }
         rendererMap.clear();
         throwableRenderer = null;
