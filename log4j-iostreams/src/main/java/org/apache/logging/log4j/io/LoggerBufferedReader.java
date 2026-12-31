@@ -60,6 +60,16 @@ public class LoggerBufferedReader extends BufferedReader {
     }
 
     @Override
+    public void mark(final int readAheadLimit) throws IOException {
+        reader.mark(readAheadLimit);
+    }
+
+    @Override
+    public void reset() throws IOException {
+        reader.reset();
+    }
+
+    @Override
     public int read() throws IOException {
         return reader.read();
     }
