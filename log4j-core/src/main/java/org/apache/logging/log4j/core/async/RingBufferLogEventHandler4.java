@@ -89,5 +89,11 @@ class RingBufferLogEventHandler4 implements EventHandler<RingBufferLogEvent> {
     /*
      * Overrides a method from Disruptor 4.x. Do not remove.
      */
-    public void onShutdown() {}
+    public void onShutdown() {
+        // The consumer reads no more events. Publishers that are still waiting for a free slot, for example because
+        // the shutdown timed out, would otherwise wait forever.
+        if (sequenceCallback != null) {
+            sequenceCallback.set(Long.MAX_VALUE);
+        }
+    }
 }

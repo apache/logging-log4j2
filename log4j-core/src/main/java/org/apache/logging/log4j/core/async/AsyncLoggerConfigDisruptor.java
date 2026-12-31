@@ -20,6 +20,7 @@ import com.lmax.disruptor.EventFactory;
 import com.lmax.disruptor.EventHandler;
 import com.lmax.disruptor.EventTranslatorTwoArg;
 import com.lmax.disruptor.ExceptionHandler;
+import com.lmax.disruptor.LifecycleAware;
 import com.lmax.disruptor.RingBuffer;
 import com.lmax.disruptor.Sequence;
 import com.lmax.disruptor.SequenceReportingEventHandler;
@@ -118,6 +119,17 @@ public class AsyncLoggerConfigDisruptor extends AbstractLifeCycle implements Asy
             notifyIntermediateProgress(sequence);
         }
 
+        /*
+         * Overrides a method from Disruptor 4.x. Do not remove.
+         */
+        public void onShutdown() {
+            // The consumer reads no more events. Publishers that are still waiting for a free slot, for example
+            // because the shutdown timed out, would otherwise wait forever.
+            if (sequenceCallback != null) {
+                sequenceCallback.set(Long.MAX_VALUE);
+            }
+        }
+
         /**
          * Notify the BatchEventProcessor that the sequence has progressed. Without this callback the sequence would not
          * be progressed until the batch has completely finished.
@@ -137,8 +149,11 @@ public class AsyncLoggerConfigDisruptor extends AbstractLifeCycle implements Asy
      * </p>
      */
     private static final class Log4jEventWrapperHandler3 extends Log4jEventWrapperHandler
-            implements SequenceReportingEventHandler<Log4jEventWrapper> {
+            implements SequenceReportingEventHandler<Log4jEventWrapper>, LifecycleAware {
         public Log4jEventWrapperHandler3() {}
+
+        @Override
+        public void onStart() {}
     }
 
     /**
