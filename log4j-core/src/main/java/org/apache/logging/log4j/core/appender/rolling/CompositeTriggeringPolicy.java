@@ -17,6 +17,7 @@
 package org.apache.logging.log4j.core.appender.rolling;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.concurrent.TimeUnit;
 import org.apache.logging.log4j.core.Core;
 import org.apache.logging.log4j.core.LifeCycle;
@@ -43,15 +44,20 @@ public final class CompositeTriggeringPolicy extends AbstractTriggeringPolicy {
     }
 
     /**
-     * Initializes the policy.
+     * Initializes the policies, starting with any {@link OnStartupTriggeringPolicy} and keeping the declared order
+     * otherwise.
      * @param manager The RollingFileManager.
      */
     @Override
     public void initialize(final RollingFileManager manager) {
-        for (final TriggeringPolicy triggeringPolicy : triggeringPolicies) {
-            LOGGER.debug("Initializing triggering policy {}", triggeringPolicy.toString());
-            triggeringPolicy.initialize(manager);
-        }
+        // The startup rollover replaces the active file. Other policies derive their next rollover and the archive
+        // name from that file, so initializing one of them first would let it reuse the startup archive's name.
+        Arrays.stream(triggeringPolicies)
+                .sorted(Comparator.comparing(policy -> !(policy instanceof OnStartupTriggeringPolicy)))
+                .forEach(policy -> {
+                    LOGGER.debug("Initializing triggering policy {}", policy.toString());
+                    policy.initialize(manager);
+                });
     }
 
     /**
