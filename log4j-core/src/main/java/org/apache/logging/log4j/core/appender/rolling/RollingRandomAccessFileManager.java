@@ -356,9 +356,10 @@ public class RollingRandomAccessFileManager extends RollingFileManager {
             truncateOnOpen = false;
             randomAccessFile.setLength(0);
         }
-        if (isAppend()) {
+        if (isAppend() || isActiveFileRetained()) {
             randomAccessFile.seek(randomAccessFile.length());
         }
+        activeFileReopened();
         writeHeader();
     }
 
