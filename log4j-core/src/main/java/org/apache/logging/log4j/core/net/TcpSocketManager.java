@@ -425,6 +425,11 @@ public class TcpSocketManager extends AbstractSocketManager {
             final OutputStream newOS = sock.getOutputStream();
             final InetAddress prev = socket != null ? socket.getInetAddress() : null;
             synchronized (owner) {
+                // The manager may have been closed while `createSocket` was blocked
+                if (shutdown) {
+                    Closer.closeSilently(sock);
+                    return;
+                }
                 Closer.closeSilently(getOutputStream());
                 setOutputStream(newOS);
                 socket = sock;
