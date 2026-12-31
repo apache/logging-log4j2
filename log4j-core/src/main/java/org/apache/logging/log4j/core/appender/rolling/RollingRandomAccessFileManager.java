@@ -400,9 +400,6 @@ public class RollingRandomAccessFileManager extends RollingFileManager {
      */
     @Override
     public void updateData(final Object data) {
-        final FactoryData factoryData = (FactoryData) data;
-        setRolloverStrategy(factoryData.getRolloverStrategy());
-        setPatternProcessor(new PatternProcessor(factoryData.getPattern(), getPatternProcessor()));
-        setTriggeringPolicy(factoryData.getTriggeringPolicy());
+        replaceRolloverConfiguration((FactoryData) data);
     }
 }
