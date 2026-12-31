@@ -4,6 +4,7 @@
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
   <issue id="4633" link="https://github.com/apache/logging-log4j2/issues/4633"/>
+  <issue id="4634" link="https://github.com/apache/logging-log4j2/pull/4634"/>
   <description format="asciidoc">
     Fix a reconfiguration at a `CronTriggeringPolicy` fire time leading to an overwritten archive.
   </description>
