@@ -444,7 +444,8 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
         currentFileName = null;
         nextIndex = fileIndex + 1;
         final FileExtension fileExtension = manager.getFileExtension();
-        if (fileExtension != null) {
+        // Without a current file, the next one can get the same name, so a pending compression would delete it.
+        if (fileExtension != null && new File(sourceName).exists()) {
             final int compressionLevel = resolveCompressionLevel(fileExtension, this.compressionLevel);
             compressedName += fileExtension.getExtension();
             if (tempCompressedFilePattern != null) {
