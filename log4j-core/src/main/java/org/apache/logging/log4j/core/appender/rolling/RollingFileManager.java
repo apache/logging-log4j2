@@ -66,6 +66,9 @@ public class RollingFileManager extends FileManager {
     private final Semaphore semaphore = new Semaphore(1);
     private final Log4jThreadFactory threadFactory = Log4jThreadFactory.createThreadFactory("RollingFileManager");
     private volatile TriggeringPolicy triggeringPolicy;
+    /* Renewed whenever the triggering policy is replaced, so that a scheduled task of a replaced policy can tell that it
+    is stale. Unlike a comparison of policies, this also works for a policy wrapped by another. Guarded by `this`. */
+    private Object triggeringPolicyToken = new Object();
     private volatile RolloverStrategy rolloverStrategy;
     private volatile boolean renameEmptyFiles;
     private volatile boolean initialized;
@@ -661,13 +664,24 @@ public class RollingFileManager extends FileManager {
 
     // Initializing a policy reads and writes state shared with rollovers, so it needs the monitor.
     private synchronized TriggeringPolicy replaceTriggeringPolicy(final TriggeringPolicy newPolicy) {
-        newPolicy.initialize(this);
+        final Object oldToken = triggeringPolicyToken;
+        triggeringPolicyToken = new Object();
+        try {
+            newPolicy.initialize(this);
+        } catch (final RuntimeException | Error e) {
+            triggeringPolicyToken = oldToken;
+            throw e;
+        }
         final TriggeringPolicy oldPolicy = triggeringPolicy;
         triggeringPolicy = newPolicy;
         if (newPolicy instanceof LifeCycle) {
             ((LifeCycle) newPolicy).start();
         }
         return oldPolicy;
+    }
+
+    synchronized Object getTriggeringPolicyToken() {
+        return triggeringPolicyToken;
     }
 
     // Called without the monitor: `stop()` may wait for a thread that is blocked on a rollover.
