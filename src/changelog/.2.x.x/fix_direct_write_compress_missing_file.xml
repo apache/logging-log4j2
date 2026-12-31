@@ -5,6 +5,7 @@
            https://logging.apache.org/xml/ns
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+    <issue id="4635" link="https://github.com/apache/logging-log4j2/issues/4635"/>
     <description format="asciidoc">
         Fix `DirectWriteRolloverStrategy` compressing and deleting the new log file, when a rollover finds no current file.
     </description>
