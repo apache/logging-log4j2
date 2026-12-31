@@ -6,6 +6,7 @@
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
     <issue id="4622" link="https://github.com/apache/logging-log4j2/issues/4622"/>
+    <issue id="4624" link="https://github.com/apache/logging-log4j2/pull/4624"/>
     <description format="asciidoc">
         Keep the events in the active file when a rollover fails to rename it and `append` is `false`.
     </description>
