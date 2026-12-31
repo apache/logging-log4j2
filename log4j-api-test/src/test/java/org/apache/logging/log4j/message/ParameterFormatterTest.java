@@ -79,6 +79,56 @@ class ParameterFormatterTest {
         }
     }
 
+    @Test
+    void pattern_analysis_agrees_with_character_by_character_scan_on_all_short_patterns() {
+        final char[] alphabet = {'a', '{', '}', '\\'};
+        final int maxLength = 8;
+        // Long enough to select the scan used for long patterns
+        final String padding =
+                String.join("", Collections.nCopies(ParameterFormatter.MIN_INDEX_OF_PATTERN_LENGTH, "a"));
+        List<String> patterns = Collections.singletonList("");
+        for (int length = 1; length <= maxLength; length++) {
+            patterns = patterns.stream()
+                    .flatMap(prefix -> new String(alphabet).chars().mapToObj(c -> prefix + (char) c))
+                    .collect(Collectors.toList());
+            for (final String pattern : patterns) {
+                for (final int argCount : new int[] {-1, 0, 1, 4}) {
+                    assertSameAsCharacterByCharacterScan(pattern, argCount);
+                    assertSameAsCharacterByCharacterScan(padding + pattern, argCount);
+                    assertSameAsCharacterByCharacterScan(pattern + padding, argCount);
+                }
+            }
+        }
+    }
+
+    private static void assertSameAsCharacterByCharacterScan(final String pattern, final int argCount) {
+        final List<Integer> expectedIndices = new ArrayList<>();
+        boolean escaped = false;
+        boolean escapedCharFound = false;
+        for (int i = 0; i < pattern.length() - 1; i++) {
+            final char c = pattern.charAt(i);
+            if (c == '\\') {
+                escapedCharFound = true;
+                escaped = !escaped;
+            } else if (escaped) {
+                escaped = false;
+            } else if (c == '{' && pattern.charAt(i + 1) == '}') {
+                expectedIndices.add(i++);
+            }
+        }
+
+        final MessagePatternAnalysis analysis = ParameterFormatter.analyzePattern(pattern, argCount);
+
+        assertThat(analysis.placeholderCount).as(pattern).isEqualTo(expectedIndices.size());
+        final int storedCount = argCount < 0 ? expectedIndices.size() : Math.min(argCount, expectedIndices.size());
+        for (int i = 0; i < storedCount; i++) {
+            assertThat(analysis.placeholderCharIndices[i]).as(pattern).isEqualTo(expectedIndices.get(i));
+        }
+        if (pattern.length() >= 2) {
+            assertThat(analysis.escapedCharFound).as(pattern).isEqualTo(escapedCharFound);
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"2,pan {} {},a,pan a {}", "3,pan {}{}{},a b,pan ab{}", "1,pan {},a b c,pan a"})
     void format_should_warn_on_insufficient_args(
