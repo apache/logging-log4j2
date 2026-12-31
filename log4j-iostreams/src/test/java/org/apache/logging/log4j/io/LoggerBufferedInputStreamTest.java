@@ -16,9 +16,13 @@
  */
 package org.apache.logging.log4j.io;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.IOException;
 import java.io.InputStream;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.junit.jupiter.api.Test;
 
 public class LoggerBufferedInputStreamTest extends LoggerInputStreamTest {
 
@@ -33,5 +37,15 @@ public class LoggerBufferedInputStreamTest extends LoggerInputStreamTest {
                 .setLevel(Level.ERROR)
                 .setBuffered(true)
                 .buildInputStream();
+    }
+
+    @Test
+    public void testResetReturnsToMarkedPosition() throws IOException {
+        assertEquals(FIRST.charAt(0), this.in.read());
+        this.in.mark(2);
+        assertEquals(FIRST.charAt(1), this.in.read());
+        this.in.reset();
+        assertEquals(FIRST.charAt(1), this.in.read());
+        assertEquals(FIRST.charAt(2), this.in.read());
     }
 }

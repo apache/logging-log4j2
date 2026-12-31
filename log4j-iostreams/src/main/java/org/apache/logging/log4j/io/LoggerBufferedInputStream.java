@@ -63,6 +63,16 @@ public class LoggerBufferedInputStream extends BufferedInputStream {
     }
 
     @Override
+    public synchronized void mark(final int readlimit) {
+        stream.mark(readlimit);
+    }
+
+    @Override
+    public synchronized void reset() throws IOException {
+        stream.reset();
+    }
+
+    @Override
     public synchronized int read() throws IOException {
         return stream.read();
     }

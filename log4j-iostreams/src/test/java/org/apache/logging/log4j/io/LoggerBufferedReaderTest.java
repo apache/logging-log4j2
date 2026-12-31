@@ -19,6 +19,7 @@ package org.apache.logging.log4j.io;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.Reader;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,16 @@ public class LoggerBufferedReaderTest extends LoggerReaderTest {
                 .setLevel(LEVEL)
                 .setBuffered(true)
                 .buildReader();
+    }
+
+    @Test
+    public void testResetReturnsToMarkedPosition() throws IOException {
+        assertEquals(FIRST.charAt(0), this.bufferedReader.read());
+        this.bufferedReader.mark(2);
+        assertEquals(FIRST.charAt(1), this.bufferedReader.read());
+        this.bufferedReader.reset();
+        assertEquals(FIRST.charAt(1), this.bufferedReader.read());
+        assertEquals(FIRST.charAt(2), this.bufferedReader.read());
     }
 
     @Test
