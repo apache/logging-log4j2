@@ -484,14 +484,37 @@ public abstract class AbstractConfiguration extends AbstractFilterable implement
         return true;
     }
 
+    /**
+     * Returns the AsyncAppenders, each one before the AsyncAppenders it references.
+     */
     private List<Appender> getAsyncAppenders(final Appender[] all) {
         final List<Appender> result = new ArrayList<>();
+        final Set<Appender> visited = new HashSet<>();
         for (int i = all.length - 1; i >= 0; --i) {
             if (all[i] instanceof AsyncAppender) {
-                result.add(all[i]);
+                addAfterReferenced((AsyncAppender) all[i], visited, result);
             }
         }
+        // An AsyncAppender must be stopped before the ones it hands events to.
+        Collections.reverse(result);
         return result;
+    }
+
+    private void addAfterReferenced(
+            final AsyncAppender appender, final Set<Appender> visited, final List<Appender> result) {
+        // The visited set also ends the recursion if AsyncAppenders reference each other in a cycle.
+        if (!visited.add(appender)) {
+            return;
+        }
+        final List<String> refs = new ArrayList<>(Arrays.asList(appender.getAppenderRefStrings()));
+        refs.add(appender.getErrorRef());
+        for (final String ref : refs) {
+            final Appender referenced = ref != null ? appenders.get(ref) : null;
+            if (referenced instanceof AsyncAppender) {
+                addAfterReferenced((AsyncAppender) referenced, visited, result);
+            }
+        }
+        result.add(appender);
     }
 
     @Override
