@@ -857,7 +857,19 @@ public class LoggerContext extends AbstractLifeCycle
         initApiModule();
         final Configuration newConfig = reconfigurable.reconfigure();
         if (newConfig != null) {
-            setConfiguration(newConfig);
+            configLock.lock();
+            try {
+                // The context may have been stopped while the configuration was parsed, and nothing would stop a
+                // configuration installed now. `stop()` publishes STOPPED only after releasing the lock, so STOPPING
+                // has to be rejected too.
+                if (isStopping() || isStopped()) {
+                    LOGGER.debug("Reconfiguration discarded for stopped context {} ({}).", contextName, this);
+                    return;
+                }
+                setConfiguration(newConfig);
+            } finally {
+                configLock.unlock();
+            }
             LOGGER.debug(
                     "Reconfiguration completed for {} ({}) in {} milliseconds.",
                     contextName,
