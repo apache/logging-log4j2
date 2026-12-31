@@ -63,6 +63,9 @@ final class ParameterFormatter {
     private static final char DELIM_START = '{';
     private static final char DELIM_STOP = '}';
     private static final char ESCAPE_CHAR = '\\';
+    private static final int PLACEHOLDER_LENGTH = 2;
+    // Chosen from `MessagePatternAnalysisBenchmark` results
+    static final int MIN_INDEX_OF_PATTERN_LENGTH = 16;
 
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ").withZone(ZoneId.systemDefault());
@@ -128,31 +131,63 @@ final class ParameterFormatter {
             return;
         }
 
-        // Count `{}` occurrences that is not escaped, i.e., not `\`-prefixed
-        boolean escaped = false;
         analysis.placeholderCount = 0;
+        if (l < MIN_INDEX_OF_PATTERN_LENGTH) {
+            analyzeShortPattern(pattern, argCount, analysis);
+        } else {
+            analyzeLongPattern(pattern, argCount, analysis);
+        }
+    }
+
+    private static void analyzeShortPattern(
+            final String pattern, final int argCount, final MessagePatternAnalysis analysis) {
+        boolean escaped = false;
         analysis.escapedCharFound = false;
-        for (int i = 0; i < (l - 1); i++) {
+        for (int i = 0; i < pattern.length() - 1; i++) {
             final char c = pattern.charAt(i);
             if (c == ESCAPE_CHAR) {
                 analysis.escapedCharFound = true;
                 escaped = !escaped;
-            } else {
-                if (escaped) {
-                    escaped = false;
-                } else if (c == DELIM_START && pattern.charAt(i + 1) == DELIM_STOP) {
-                    if (argCount < 0 || analysis.placeholderCount < argCount) {
-                        analysis.ensurePlaceholderCharIndicesCapacity(argCount);
-                        analysis.placeholderCharIndices[analysis.placeholderCount++] = i++;
-                    }
-                    // `argCount` is exceeded, skip storing the index
-                    else {
-                        analysis.placeholderCount++;
-                        i++;
-                    }
-                }
+            } else if (escaped) {
+                escaped = false;
+            } else if (c == DELIM_START && pattern.charAt(i + 1) == DELIM_STOP) {
+                addPlaceholder(i++, argCount, analysis);
             }
         }
+    }
+
+    // Jumps between `{` occurrences using `indexOf()`, which only pays off once there is enough text to skip
+    private static void analyzeLongPattern(
+            final String pattern, final int argCount, final MessagePatternAnalysis analysis) {
+        final int lastIndex = pattern.length() - 1;
+        final int firstEscapeCharIndex = pattern.indexOf(ESCAPE_CHAR);
+        // A trailing escape character has nothing to escape
+        analysis.escapedCharFound = firstEscapeCharIndex >= 0 && firstEscapeCharIndex < lastIndex;
+        for (int i = pattern.indexOf(DELIM_START); i >= 0 && i < lastIndex; i = pattern.indexOf(DELIM_START, i + 1)) {
+            if (pattern.charAt(i + 1) == DELIM_STOP && !isEscaped(pattern, i)) {
+                addPlaceholder(i, argCount, analysis);
+            }
+        }
+    }
+
+    private static void addPlaceholder(final int index, final int argCount, final MessagePatternAnalysis analysis) {
+        // Only store the index if `argCount` is not exceeded
+        if (argCount < 0 || analysis.placeholderCount < argCount) {
+            analysis.ensurePlaceholderCharIndicesCapacity(argCount);
+            analysis.placeholderCharIndices[analysis.placeholderCount] = index;
+        }
+        analysis.placeholderCount++;
+    }
+
+    /**
+     * A character is escaped if it is preceded by an odd number of escape characters.
+     */
+    private static boolean isEscaped(final String pattern, final int index) {
+        int i = index;
+        while (i > 0 && pattern.charAt(i - 1) == ESCAPE_CHAR) {
+            i--;
+        }
+        return (index - i) % 2 != 0;
     }
 
     /**
@@ -288,7 +323,7 @@ final class ParameterFormatter {
             final int placeholderCharIndex = analysis.placeholderCharIndices[argIndex];
             buffer.append(pattern, precedingTextStartIndex, placeholderCharIndex);
             recursiveDeepToString(args[argIndex], buffer);
-            precedingTextStartIndex = placeholderCharIndex + 2;
+            precedingTextStartIndex = placeholderCharIndex + PLACEHOLDER_LENGTH;
         }
 
         // Format the last trailing text
@@ -309,7 +344,7 @@ final class ParameterFormatter {
             final int placeholderCharIndex = analysis.placeholderCharIndices[argIndex];
             copyMessagePatternContainingEscapes(buffer, pattern, precedingTextStartIndex, placeholderCharIndex);
             recursiveDeepToString(args[argIndex], buffer);
-            precedingTextStartIndex = placeholderCharIndex + 2;
+            precedingTextStartIndex = placeholderCharIndex + PLACEHOLDER_LENGTH;
         }
 
         // Format the last trailing text
