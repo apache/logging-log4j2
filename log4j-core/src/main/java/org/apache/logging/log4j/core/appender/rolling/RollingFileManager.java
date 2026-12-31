@@ -69,6 +69,9 @@ public class RollingFileManager extends FileManager {
     private volatile RolloverStrategy rolloverStrategy;
     private volatile boolean renameEmptyFiles;
     private volatile boolean initialized;
+    // Set when the synchronous action of a rollover fails: the active file still holds its events, so it must be
+    // reopened for appending, whatever "append" says, until it is open again.
+    private volatile boolean activeFileRetained;
     private volatile String fileName;
     private final boolean directWrite;
     private volatile int maxRandomDelay;
@@ -651,6 +654,31 @@ public class RollingFileManager extends FileManager {
         setOutputStream(createOutputStream());
     }
 
+    @Override
+    @SuppressFBWarnings(
+            value = "PATH_TRAVERSAL_IN",
+            justification = "The name of the accessed files is based on a configuration value.")
+    protected OutputStream createOutputStream() throws IOException {
+        final File file = new File(getFileName());
+        final OutputStream stream;
+        if (activeFileRetained && file.length() > 0) {
+            stream = new FileOutputStream(file, true);
+            defineAttributeView(file.toPath());
+        } else {
+            stream = super.createOutputStream();
+        }
+        activeFileReopened();
+        return stream;
+    }
+
+    boolean isActiveFileRetained() {
+        return activeFileRetained;
+    }
+
+    void activeFileReopened() {
+        activeFileRetained = false;
+    }
+
     /**
      * Returns the pattern processor.
      * @return The PatternProcessor.
@@ -753,6 +781,8 @@ public class RollingFileManager extends FileManager {
                         logError("Caught error in synchronous task", ex);
                     }
                 }
+
+                activeFileRetained = !syncActionSuccess;
 
                 if (syncActionSuccess && descriptor.getAsynchronous() != null) {
                     final long delayMillis = getAsyncActionDelayMillis();
