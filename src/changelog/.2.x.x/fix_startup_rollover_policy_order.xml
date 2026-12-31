@@ -3,6 +3,7 @@
        xmlns="https://logging.apache.org/xml/ns"
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+  <issue id="4629" link="https://github.com/apache/logging-log4j2/issues/4629"/>
   <description format="asciidoc">
     Fix the loss of a rolled file when `TimeBasedTriggeringPolicy` or `CronTriggeringPolicy` is declared before `OnStartupTriggeringPolicy`.
     The startup rollover now runs before the other policies are initialized.
