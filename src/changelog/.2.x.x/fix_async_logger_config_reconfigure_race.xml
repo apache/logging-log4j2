@@ -3,6 +3,8 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+    <issue id="4647" link="https://github.com/apache/logging-log4j2/issues/4647"/>
+    <issue id="4648" link="https://github.com/apache/logging-log4j2/pull/4648"/>
     <description format="asciidoc">
       Fix loss of events that asynchronous `LoggerConfig` instances are still receiving when the configuration is replaced or stopped.
     </description>
