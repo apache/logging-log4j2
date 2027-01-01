@@ -82,7 +82,7 @@
     <embedded-ldap.version>0.9.0</embedded-ldap.version>
     <error-prone-annotations.version>2.38.0</error-prone-annotations.version>
     <felix.version>7.0.5</felix.version>
-    <groovy.version>4.0.33</groovy.version>
+    <groovy.version>4.0.34</groovy.version>
     <guava.version>33.7.2-jre</guava.version>
     <h2.version>2.2.224</h2.version>
     <hamcrest.version>3.0</hamcrest.version>
@@ -102,7 +102,7 @@
     <javax-persistence.version>2.2</javax-persistence.version>
     <javax-servlet.version>4.0.1</javax-servlet.version>
     <javax-servlet-jsp.version>2.3.3</javax-servlet-jsp.version>
-    <java-allocation-instrumenter.version>3.3.5</java-allocation-instrumenter.version>
+    <java-allocation-instrumenter.version>3.3.6</java-allocation-instrumenter.version>
     <jazzer.version>0.24.0</jazzer.version>
     <jconsole.version>1.7.0</jconsole.version>
     <jctools.version>4.0.7</jctools.version>
@@ -131,7 +131,7 @@
     <osgi.annotation.bundle.version>2.0.0</osgi.annotation.bundle.version>
     <osgi.annotation.versioning.version>1.1.2</osgi.annotation.versioning.version>
     <pax-exam.version>4.14.0</pax-exam.version>
-    <plexus-utils.version>3.6.2</plexus-utils.version>
+    <plexus-utils.version>3.6.4</plexus-utils.version>
     <spring-boot.version>2.7.18</spring-boot.version>
     <spring-framework.version>5.3.39</spring-framework.version>
     <stax2-api.version>4.2.2</stax2-api.version>
@@ -140,7 +140,7 @@
     <wiremock.version>2.35.2</wiremock.version>
     <xmlunit.version>2.10.4</xmlunit.version>
     <xz.version>1.10</xz.version>
-    <zstd.version>1.5.7-26</zstd.version>
+    <zstd.version>1.5.7-29</zstd.version>
 
     <!-- =====================================================
          Pinned transitive dependency version properties (in alphabetical order)
