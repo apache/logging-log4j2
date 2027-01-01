@@ -3,6 +3,8 @@
        xmlns="https://logging.apache.org/xml/ns"
        xsi:schemaLocation="https://logging.apache.org/xml/ns https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+  <issue id="4640" link="https://github.com/apache/logging-log4j2/issues/4640"/>
+  <issue id="4645" link="https://github.com/apache/logging-log4j2/pull/4645"/>
   <description format="asciidoc">
     Report, instead of silently losing, events logged by an async logger whose context stops while the message is being formatted.
   </description>
