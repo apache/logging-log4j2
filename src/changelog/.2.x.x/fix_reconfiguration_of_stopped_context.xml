@@ -5,6 +5,8 @@
            https://logging.apache.org/xml/ns
            https://logging.apache.org/xml/ns/log4j-changelog-0.xsd"
        type="fixed">
+  <issue id="4637" link="https://github.com/apache/logging-log4j2/issues/4637"/>
+  <issue id="4642" link="https://github.com/apache/logging-log4j2/pull/4642"/>
   <description format="asciidoc">
     Fix a configuration file change starting a configuration that is never stopped, if the `LoggerContext` stops while the file is being parsed.
   </description>
