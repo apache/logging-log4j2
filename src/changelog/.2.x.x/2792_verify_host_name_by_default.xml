@@ -8,7 +8,7 @@
   <issue id="2792" link="https://github.com/apache/logging-log4j2/issues/2792"/>
   <description format="asciidoc">
     The `verifyHostName` attribute of the `Ssl` element and the `log4j2.sslVerifyHostName` configuration property now default to `true`.
-    This affects the `Ssl` element of the Socket, Syslog and SMTP appenders, and remote configurations loaded over HTTPS.
-    To opt out, set the attribute to `false` for these appenders, or the property to `false` for remote configurations.
+    This affects the `Ssl` element of the Socket, Syslog and SMTP appenders, the Cassandra appender, and remote configurations loaded over HTTPS.
+    To opt out, set the attribute to `false` for appenders with an `Ssl` element, or the property to `false` for the Cassandra appender and remote configurations.
   </description>
 </entry>

@@ -58,8 +58,8 @@ class CassandraManagerSslTest {
     }
 
     @Test
-    void managerKeepsDriverDefaultsWhenPropertyIsUnset() throws Exception {
-        assertFalse(sslOptionsOfNewManager() instanceof CassandraManager.HostNameVerifyingSSLOptions);
+    void managerVerifiesHostNameWhenPropertyIsUnset() throws Exception {
+        assertInstanceOf(CassandraManager.HostNameVerifyingSSLOptions.class, sslOptionsOfNewManager());
     }
 
     private static SSLOptions sslOptionsOfNewManager() throws Exception {
