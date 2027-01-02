@@ -31,8 +31,8 @@
   <properties>
     <commons-compress.version>1.28.0</commons-compress.version>
     <jimfs.version>1.3.2</jimfs.version>
-    <xz.version>1.12</xz.version>
-    <zstd.version>1.5.7-19</zstd.version>
+    <xz.version>1.13</xz.version>
+    <zstd.version>1.6.0-3</zstd.version>
   </properties>
 
   <dependencyManagement>
