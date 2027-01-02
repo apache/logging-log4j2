@@ -802,11 +802,17 @@ public final class GelfLayout extends AbstractStringLayout {
      * Non-private to make it accessible from unit test.
      */
     static CharSequence formatTimestamp(final long timeMillis) {
-        if (timeMillis < 1000) {
+        if (timeMillis == 0) {
             return "0";
         }
         final StringBuilder builder = getTimestampStringBuilder();
         builder.append(timeMillis);
+        // Ensure there is at least one digit before the decimal point, excluding the sign.
+        final int firstDigit = timeMillis < 0 ? 1 : 0;
+        final int padding = 4 - (builder.length() - firstDigit);
+        if (padding > 0) {
+            builder.insert(firstDigit, "000", 0, padding);
+        }
         builder.insert(builder.length() - 3, '.');
         return builder;
     }
@@ -816,7 +822,7 @@ public final class GelfLayout extends AbstractStringLayout {
     private static StringBuilder getTimestampStringBuilder() {
         StringBuilder result = timestampStringBuilder.get();
         if (result == null) {
-            result = new StringBuilder(20);
+            result = new StringBuilder(21);
             timestampStringBuilder.set(result);
         }
         result.setLength(0);
