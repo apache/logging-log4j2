@@ -42,6 +42,7 @@ import org.apache.logging.log4j.core.config.plugins.PluginElement;
 import org.apache.logging.log4j.core.config.plugins.PluginFactory;
 import org.apache.logging.log4j.core.internal.annotation.SuppressFBWarnings;
 import org.apache.logging.log4j.core.lookup.StrSubstitutor;
+import org.apache.logging.log4j.core.pattern.NotANumber;
 import org.apache.logging.log4j.core.util.Integers;
 
 /**
@@ -400,8 +401,15 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
     @Override
     public String getCurrentFileName(final RollingFileManager manager) {
         if (currentFileName == null) {
-            final SortedMap<Integer, Path> eligibleFiles = getEligibleFiles(manager);
-            final int fileIndex = eligibleFiles.size() > 0 ? (nextIndex > 0 ? nextIndex : eligibleFiles.lastKey()) : 1;
+            // Scan the current period, which can already contain files after a restart or clock change.
+            final PatternProcessor processor = manager.getPatternProcessor();
+            final StringBuilder currentPattern = new StringBuilder();
+            processor.formatFileName(strSubstitutor, currentPattern, true, NotANumber.NAN);
+            final SortedMap<Integer, Path> eligibleFiles =
+                    getEligibleFiles("", currentPattern.toString(), processor.getPattern(), true);
+            final int fileIndex = eligibleFiles.isEmpty()
+                    ? (nextIndex > 0 ? nextIndex : 1)
+                    : (nextIndex > 0 ? Math.max(nextIndex, eligibleFiles.lastKey() + 1) : eligibleFiles.lastKey());
             final StringBuilder buf = new StringBuilder(255);
             manager.getPatternProcessor().formatFileName(strSubstitutor, buf, true, fileIndex);
             final int suffixLength = suffixLength(buf.toString());
@@ -442,7 +450,13 @@ public class DirectWriteRolloverStrategy extends AbstractRolloverStrategy implem
         final String sourceName = getCurrentFileName(manager);
         String compressedName = sourceName;
         currentFileName = null;
-        nextIndex = fileIndex + 1;
+        final PatternProcessor processor = manager.getPatternProcessor();
+        final StringBuilder previousPattern = new StringBuilder();
+        final StringBuilder currentPattern = new StringBuilder();
+        processor.formatFileName(strSubstitutor, previousPattern, false, NotANumber.NAN);
+        processor.formatFileName(strSubstitutor, currentPattern, true, NotANumber.NAN);
+        // An index from the previous period must not carry into a new file name pattern.
+        nextIndex = previousPattern.toString().equals(currentPattern.toString()) ? fileIndex + 1 : 1;
         final FileExtension fileExtension = manager.getFileExtension();
         if (fileExtension != null) {
             final int compressionLevel = resolveCompressionLevel(fileExtension, this.compressionLevel);
