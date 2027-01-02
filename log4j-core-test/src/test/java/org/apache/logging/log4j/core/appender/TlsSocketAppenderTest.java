@@ -109,6 +109,12 @@ class TlsSocketAppenderTest {
     private static final String TRUSTSTORE_TYPE = "PKCS12";
     private static final char[] TRUSTSTORE_PWD = "aTrustStoreSecret".toCharArray();
 
+    // Configuration files
+
+    private static final String CONFIG = "log4j2.xml";
+    /** Same as {@link #CONFIG}, but without the {@code verifyHostName} attribute. */
+    private static final String DEFAULT_VERIFICATION_CONFIG = "default-host-name-verification.xml";
+
     @TempDir
     private static Path certPath;
 
@@ -174,7 +180,7 @@ class TlsSocketAppenderTest {
             props.setProperty("server.host", hostName);
             props.setProperty("server.port", server.getServerSocket().getLocalPort());
 
-            try (LoggerContext ctx = createLoggerContext()) {
+            try (LoggerContext ctx = createLoggerContext(CONFIG)) {
                 Logger logger = ctx.getLogger(TlsSocketAppenderTest.class);
 
                 String expected = "Test message for host " + hostName;
@@ -193,6 +199,27 @@ class TlsSocketAppenderTest {
             @Nullable X509Certificate clientCertificate,
             TestProperties props)
             throws Exception {
+        assertConnectionSucceeds(CONFIG, hostName, serverCertificate, clientCertificate, props);
+    }
+
+    @ParameterizedTest
+    @MethodSource("connectionSucceedsOnHostNameMatch")
+    void connectionSucceedsOnHostNameMatchByDefault(
+            String hostName,
+            X509Certificate serverCertificate,
+            @Nullable X509Certificate clientCertificate,
+            TestProperties props)
+            throws Exception {
+        assertConnectionSucceeds(DEFAULT_VERIFICATION_CONFIG, hostName, serverCertificate, clientCertificate, props);
+    }
+
+    private static void assertConnectionSucceeds(
+            String config,
+            String hostName,
+            X509Certificate serverCertificate,
+            @Nullable X509Certificate clientCertificate,
+            TestProperties props)
+            throws Exception {
 
         TestTlsMaterial tls = createTlsMaterial(hostName, serverCertificate, clientCertificate);
         applyClientTlsProperties(props, tls);
@@ -201,7 +228,7 @@ class TlsSocketAppenderTest {
             props.setProperty("server.host", hostName);
             props.setProperty("server.port", server.getServerSocket().getLocalPort());
 
-            try (LoggerContext ctx = createLoggerContext()) {
+            try (LoggerContext ctx = createLoggerContext(config)) {
                 Logger logger = ctx.getLogger(TlsSocketAppenderTest.class);
 
                 String expected = "Test message for host " + hostName;
@@ -216,6 +243,18 @@ class TlsSocketAppenderTest {
     @MethodSource
     void connectionFailsOnHostNameMismatch(String hostName, X509Certificate serverCertificate, TestProperties props)
             throws Exception {
+        assertConnectionFails(CONFIG, hostName, serverCertificate, props);
+    }
+
+    @ParameterizedTest
+    @MethodSource("connectionFailsOnHostNameMismatch")
+    void connectionFailsOnHostNameMismatchByDefault(
+            String hostName, X509Certificate serverCertificate, TestProperties props) throws Exception {
+        assertConnectionFails(DEFAULT_VERIFICATION_CONFIG, hostName, serverCertificate, props);
+    }
+
+    private static void assertConnectionFails(
+            String config, String hostName, X509Certificate serverCertificate, TestProperties props) throws Exception {
 
         // No mTLS needed; we only care about hostname verification failure.
         TestTlsMaterial tls = createTlsMaterial(hostName, serverCertificate, null);
@@ -225,7 +264,7 @@ class TlsSocketAppenderTest {
             props.setProperty("server.host", hostName);
             props.setProperty("server.port", server.getServerSocket().getLocalPort());
 
-            try (LoggerContext ctx = createLoggerContext()) {
+            try (LoggerContext ctx = createLoggerContext(config)) {
                 assertSocketAppenderNotConnected(ctx, hostName);
             }
         }
@@ -275,8 +314,8 @@ class TlsSocketAppenderTest {
         return server;
     }
 
-    private static LoggerContext createLoggerContext() throws Exception {
-        URL configLocation = TlsSocketAppenderTest.class.getResource("/TlsSocketAppenderTest/log4j2.xml");
+    private static LoggerContext createLoggerContext(String config) throws Exception {
+        URL configLocation = TlsSocketAppenderTest.class.getResource("/TlsSocketAppenderTest/" + config);
         assertThat(configLocation).isNotNull();
 
         LoggerContext ctx = new LoggerContext("TlsSocketAppenderTest", null, configLocation.toURI());

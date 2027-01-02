@@ -179,7 +179,7 @@ public class CassandraManager extends AbstractDatabaseManager {
                     .addContactPointsWithPorts(data.contactPoints)
                     .withClusterName(data.clusterName);
             if (data.useTls) {
-                if (PropertiesUtil.getProperties().getBooleanProperty("log4j2.sslVerifyHostName", false)) {
+                if (PropertiesUtil.getProperties().getBooleanProperty("log4j2.sslVerifyHostName", true)) {
                     builder.withSSL(createHostNameVerifyingSSLOptions());
                 } else {
                     builder.withSSL();

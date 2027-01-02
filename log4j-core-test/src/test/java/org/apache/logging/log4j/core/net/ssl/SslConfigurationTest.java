@@ -33,6 +33,8 @@ import org.apache.logging.log4j.core.config.plugins.util.PluginManager;
 import org.apache.logging.log4j.core.config.plugins.util.PluginType;
 import org.apache.logging.log4j.test.junit.UsingStatusListener;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SslConfigurationTest {
 
@@ -146,17 +148,32 @@ class SslConfigurationTest {
     }
 
     @Test
-    void verifyHostNameFromXml() {
+    void verifyHostNameIsEnabledByDefault() {
+        assertThat(createSslConfigurationFromXml(null).isVerifyHostName()).isTrue();
+        assertThat(SslConfiguration.createSSLConfiguration(null, null, null).isVerifyHostName())
+                .isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void verifyHostNameFromXml(final boolean verifyHostName) {
+        assertThat(createSslConfigurationFromXml(Boolean.toString(verifyHostName))
+                        .isVerifyHostName())
+                .isEqualTo(verifyHostName);
+    }
+
+    private static SslConfiguration createSslConfigurationFromXml(final String verifyHostName) {
         PluginManager pluginManager = new PluginManager(Node.CATEGORY);
         pluginManager.collectPlugins();
         PluginType<?> pluginType = pluginManager.getPluginType("Ssl");
         assertThat(pluginType).isNotNull();
         Node ssl = new Node(null, pluginType.getElementName(), pluginType);
-        ssl.getAttributes().put("verifyHostName", "true");
+        if (verifyHostName != null) {
+            ssl.getAttributes().put("verifyHostName", verifyHostName);
+        }
         PluginBuilder builder = new PluginBuilder(pluginType);
-        SslConfiguration sslConfiguration = (SslConfiguration) builder.withConfigurationNode(ssl)
+        return (SslConfiguration) builder.withConfigurationNode(ssl)
                 .withConfiguration(new DefaultConfiguration())
                 .build();
-        assertThat(sslConfiguration.isVerifyHostName()).isTrue();
     }
 }
