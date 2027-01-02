@@ -17,8 +17,10 @@
 package org.apache.logging.log4j.core.net.ssl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.security.KeyStore;
 import java.util.Properties;
@@ -47,6 +49,8 @@ class SslConfigurationFactoryTest {
     private static final String KEYSTORE_PASSWORD_PROP_NAME = "log4j2.keyStorePassword";
 
     private static final String KEYSTORE_TYPE_PROP_NAME = "log4j2.keyStoreType";
+
+    private static final String VERIFY_HOST_NAME_PROP_NAME = "log4j2.sslVerifyHostName";
 
     private static void addKeystoreConfiguration(final Properties props) {
         props.setProperty(KEYSTORE_LOCATION_PROP_NAME, SslKeyStoreConstants.KEYSTORE_LOCATION);
@@ -91,6 +95,27 @@ class SslConfigurationFactoryTest {
         assertNotNull(sslConfiguration);
         assertNotNull(sslConfiguration.getKeyStoreConfig());
         assertNotNull(sslConfiguration.getTrustStoreConfig());
+    }
+
+    @Test
+    void testHostNameIsVerifiedByDefault() {
+        final Properties props = new Properties();
+        addTruststoreConfiguration(props);
+        final SslConfiguration configuration =
+                SslConfigurationFactory.createSslConfiguration(new PropertiesUtil(props));
+        assertNotNull(configuration);
+        assertTrue(configuration.isVerifyHostName());
+    }
+
+    @Test
+    void testHostNameVerificationCanBeDisabled() {
+        final Properties props = new Properties();
+        addTruststoreConfiguration(props);
+        props.setProperty(VERIFY_HOST_NAME_PROP_NAME, "false");
+        final SslConfiguration configuration =
+                SslConfigurationFactory.createSslConfiguration(new PropertiesUtil(props));
+        assertNotNull(configuration);
+        assertFalse(configuration.isVerifyHostName());
     }
 
     @Test

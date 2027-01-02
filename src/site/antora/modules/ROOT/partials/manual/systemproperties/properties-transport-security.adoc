@@ -199,10 +199,16 @@ Name of the https://docs.oracle.com/javase/{java-target-version}/docs/api/javax/
 |===
 | Env. variable | `LOG4J_SSL_VERIFY_HOST_NAME`
 | Type          | `boolean`
-| Default value | `false`
+| Default value | `true`
 |===
 
 If `true` enables verification of the name of the TLS server.
+
+WARNING: If set to `false`, any certificate signed by a trusted authority will be accepted, even if it was issued for another host.
+
+This property does not apply to the nested `Ssl` element of network appenders, which has its own
+xref:manual/appenders/network.adoc#SslConfiguration-attr-verifyHostName[`verifyHostName`]
+attribute.
 
 [id=log4j2.keyStoreLocation]
 == `log4j2.keyStoreLocation`

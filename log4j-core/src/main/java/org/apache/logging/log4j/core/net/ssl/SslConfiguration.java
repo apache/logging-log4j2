@@ -173,6 +173,10 @@ public class SslConfiguration {
 
     /**
      * Creates an SslConfiguration from a KeyStoreConfiguration and a TrustStoreConfiguration.
+     * <p>
+     *     Host name verification is enabled.
+     *     Use {@link #createSSLConfiguration(String, KeyStoreConfiguration, TrustStoreConfiguration, boolean)} to disable it.
+     * </p>
      *
      * @param protocol         The protocol, see <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/security/StandardNames.html#SSLContext">SSLContext Algorithms</a>
      * @param keyStoreConfig   The KeyStoreConfiguration.
@@ -184,7 +188,7 @@ public class SslConfiguration {
             final String protocol,
             final KeyStoreConfiguration keyStoreConfig,
             final TrustStoreConfiguration trustStoreConfig) {
-        return new SslConfiguration(protocol, false, keyStoreConfig, trustStoreConfig);
+        return new SslConfiguration(protocol, true, keyStoreConfig, trustStoreConfig);
     }
 
     /**
@@ -193,7 +197,7 @@ public class SslConfiguration {
      * @param protocol The protocol, see <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/security/StandardNames.html#SSLContext">SSLContext Algorithms</a>
      * @param keyStoreConfig The KeyStoreConfiguration.
      * @param trustStoreConfig The TrustStoreConfiguration.
-     * @param verifyHostName whether or not to perform host name verification
+     * @param verifyHostName whether or not to perform host name verification, {@code true} if the configuration attribute is missing
      * @return a new SslConfiguration
      * @since 2.12
      */
@@ -204,7 +208,7 @@ public class SslConfiguration {
             @PluginAttribute("protocol") final String protocol,
             @PluginElement("KeyStore") final KeyStoreConfiguration keyStoreConfig,
             @PluginElement("TrustStore") final TrustStoreConfiguration trustStoreConfig,
-            @PluginAttribute("verifyHostName") final boolean verifyHostName) {
+            @PluginAttribute(value = "verifyHostName", defaultBoolean = true) final boolean verifyHostName) {
         // @formatter:on
         return new SslConfiguration(protocol, verifyHostName, keyStoreConfig, trustStoreConfig);
     }

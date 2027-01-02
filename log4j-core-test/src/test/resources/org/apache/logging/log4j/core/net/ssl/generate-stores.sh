@@ -36,9 +36,13 @@ distinguished_name = CA_DN
 prompt             = no
 output_password    = $caPassword
 default_bits       = $keySize
+x509_extensions    = CA_EXT
 
 [ CA_DN ]
 CN = log4j-ca
+
+[ CA_EXT ]
+basicConstraints = critical, CA:TRUE
 EOF
 
 # Create the CA key and certificate
@@ -69,6 +73,11 @@ generateJksTrustStore trustStore2.jks "${keyStorePassword}2"
 
 ### Key store (JKS) ###########################################################
 
+# Tests connect to the loopback interface and verify the host name
+cat >san.cfg <<EOF
+subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
+EOF
+
 generateJksKeyStore() {
 
   # Receive arguments
@@ -85,7 +94,7 @@ generateJksKeyStore() {
   keytool -keystore "$storeFileName" -alias log4j-client -certreq -file "$storeFileName-client.csr" -keypass "$storePassword" -storepass "$storePassword"
 
   # Sign the client certificate
-  openssl x509 -req -CA ca.crt -CAkey ca.key -in "$storeFileName-client.csr" -out "$storeFileName-client.crt_signed" -days $validDays -CAcreateserial -passin pass:"$caPassword"
+  openssl x509 -req -CA ca.crt -CAkey ca.key -in "$storeFileName-client.csr" -out "$storeFileName-client.crt_signed" -days $validDays -CAcreateserial -passin pass:"$caPassword" -extfile san.cfg
 
   # Verify the client's signed certificate
   openssl verify -CAfile ca.crt "$storeFileName-client.crt_signed"

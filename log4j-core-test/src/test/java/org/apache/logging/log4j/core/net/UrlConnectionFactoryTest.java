@@ -49,12 +49,15 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.net.ssl.HttpsURLConnection;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.core.config.ConfigurationFactory;
 import org.apache.logging.log4j.core.config.ConfigurationSource;
 import org.apache.logging.log4j.core.config.ConfigurationSourceTest;
+import org.apache.logging.log4j.core.net.ssl.LaxHostnameVerifier;
+import org.apache.logging.log4j.core.net.ssl.SslConfiguration;
 import org.apache.logging.log4j.core.util.AuthorizationProvider;
 import org.apache.logging.log4j.test.junit.SetTestProperty;
 import org.apache.logging.log4j.util.PropertiesUtil;
@@ -63,6 +66,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junitpioneer.jupiter.RetryingTest;
 
 /**
@@ -145,6 +150,21 @@ class UrlConnectionFactoryTest {
         } catch (final IOException ioe) {
             LOGGER.error("Error accessing configuration at {}: {}", uri, ioe.getMessage());
             return SC_INTERNAL_SERVER_ERROR;
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @SetTestProperty(key = "log4j2.configurationAllowedProtocols", value = "https")
+    void hostNameVerifierFollowsSslConfiguration(final boolean verifyHostName) throws Exception {
+        final SslConfiguration sslConfiguration =
+                SslConfiguration.createSSLConfiguration(null, null, null, verifyHostName);
+        final HttpsURLConnection connection =
+                UrlConnectionFactory.createConnection(new URL("https://localhost/"), 0, sslConfiguration, null);
+        if (verifyHostName) {
+            assertThat(connection.getHostnameVerifier()).isSameAs(HttpsURLConnection.getDefaultHostnameVerifier());
+        } else {
+            assertThat(connection.getHostnameVerifier()).isSameAs(LaxHostnameVerifier.INSTANCE);
         }
     }
 
